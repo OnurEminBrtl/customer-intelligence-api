@@ -2,6 +2,7 @@ package com.novashop.customerintelligence;
 
 import com.novashop.customerintelligence.customer.repository.CustomerRepository;
 import org.junit.jupiter.api.Test;
+import com.novashop.customerintelligence.segmentation.repository.SegmentationRepository;
 import com.novashop.customerintelligence.report.repository.RfmRepository;
 import com.novashop.customerintelligence.order.repository.OrderRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,6 +27,9 @@ class CustomerIntelligenceApplicationTests {
 
     @MockitoBean
     private RfmRepository rfmRepository;
+
+    @MockitoBean
+    private SegmentationRepository segmentationRepository;
 
     @Autowired
     private TestRestTemplate restTemplate;

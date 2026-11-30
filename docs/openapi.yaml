@@ -215,6 +215,83 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/RfmReport' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/segments:
+    get:
+      operationId: listCustomerSegments
+      summary: Scores and exclusive segments under the reviewed rfm-v1 policy
+      description: Uses the current-state raw RFM rules. Segment filtering precedes pagination. No-purchase scores are null and segment is INACTIVE. Fixed thresholds do not depend on page membership.
+      parameters:
+        - { $ref: '#/components/parameters/SegmentReferenceDate' }
+        - { $ref: '#/components/parameters/SegmentCurrency' }
+        - { $ref: '#/components/parameters/SegmentLookback' }
+        - { $ref: '#/components/parameters/SegmentFilter' }
+        - { $ref: '#/components/parameters/SegmentPage' }
+        - { $ref: '#/components/parameters/SegmentSize' }
+      responses:
+        '200':
+          description: Filtered page ordered by customer UUID
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SegmentPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/reports/segments:
+    get:
+      operationId: summarizeCustomerSegments
+      summary: Counts and totals over the full selected population
+      description: Pagination is not applied. Returns all five segment groups, with zeros for absent groups. Amounts remain in the selected currency.
+      parameters:
+        - { $ref: '#/components/parameters/SegmentReferenceDate' }
+        - { $ref: '#/components/parameters/SegmentCurrency' }
+        - { $ref: '#/components/parameters/SegmentLookback' }
+        - { $ref: '#/components/parameters/SegmentFilter' }
+      responses:
+        '200':
+          description: Full selected-population summary
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SegmentSummary' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/reports/segments.csv:
+    get:
+      operationId: exportCustomerSegments
+      summary: UTF-8 CSV of all matching customers, up to 10000 rows
+      description: Pagination is not applied. Returns header-only CSV for no matches. More than 10000 rows returns 400 EXPORT_LIMIT_EXCEEDED with no partial CSV. Contains typed UUID/metrics/scores/segment/context only, not names/emails. Quoted fields and formula-introducer defense in depth.
+      parameters:
+        - { $ref: '#/components/parameters/SegmentReferenceDate' }
+        - { $ref: '#/components/parameters/SegmentCurrency' }
+        - { $ref: '#/components/parameters/SegmentLookback' }
+        - { $ref: '#/components/parameters/SegmentFilter' }
+      responses:
+        '200':
+          description: Complete matching CSV within the export limit
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+              example: attachment; filename="segments-2026-06-30-PLN.csv"
+            Cache-Control:
+              schema: { type: string }
+              example: no-store
+          content:
+            text/csv:
+              schema: { type: string, format: binary }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/recommendations:
+    get:
+      operationId: recommendCampaignPlanning
+      summary: Deterministic segment-level guidance with full-population audience counts
+      description: Delegates to the existing segment summary. No sending, model calls or KPI measurement. Unfiltered output contains five entries, including zero audiences; a segment filter returns only that entry. Human review is required.
+      parameters:
+        - { $ref: '#/components/parameters/SegmentReferenceDate' }
+        - { $ref: '#/components/parameters/SegmentCurrency' }
+        - { $ref: '#/components/parameters/SegmentLookback' }
+        - { $ref: '#/components/parameters/SegmentFilter' }
+      responses:
+        '200':
+          description: Campaign-planning guidance under campaign-v1 and the current segmentation policy
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RecommendationResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
 components:
   requestBodies:
     Customer:
@@ -223,7 +300,139 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/CustomerRequest'
+  parameters:
+    SegmentReferenceDate:
+      in: query
+      name: referenceDate
+      required: true
+      description: ISO date no later than today UTC; observation start must be year 0001 or later
+      schema: { type: string, format: date }
+    SegmentCurrency:
+      in: query
+      name: currency
+      required: true
+      schema: { type: string, enum: [PLN, EUR, TRY] }
+    SegmentLookback:
+      in: query
+      name: lookbackDays
+      schema: { type: integer, minimum: 1, maximum: 3660, default: 365 }
+    SegmentFilter:
+      in: query
+      name: segment
+      required: false
+      schema: { $ref: '#/components/schemas/Segment' }
+    SegmentPage:
+      in: query
+      name: page
+      schema: { type: integer, minimum: 0, maximum: 2147483647, default: 0 }
+    SegmentSize:
+      in: query
+      name: size
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
   schemas:
+    CampaignRecommendation:
+      type: object
+      required: [segment, audienceSize, campaignType, objective, suggestedAction, primaryKpi, rationale]
+      properties:
+        segment: { $ref: '#/components/schemas/Segment' }
+        audienceSize: { type: integer, format: int64, minimum: 0 }
+        campaignType:
+          type: string
+          enum: [VIP_EARLY_ACCESS, LOYALTY_EXPERIMENT, NEXT_PURCHASE_ONBOARDING, WIN_BACK_EXPERIMENT, REENGAGEMENT_REVIEW]
+        objective: { type: string }
+        suggestedAction: { type: string }
+        primaryKpi: { type: string, description: Suggested KPI name, not a measured campaign result }
+        rationale: { type: string }
+    RecommendationResponse:
+      type: object
+      required: [referenceDate, lookbackDays, currency, windowStart, windowEndExclusive, segmentationPolicyVersion, recommendationPolicyVersion, segmentFilter, requiresHumanReview, automatedSendingEnabled, recommendations]
+      properties:
+        referenceDate: { type: string, format: date }
+        lookbackDays: { type: integer, minimum: 1, maximum: 3660 }
+        currency: { type: string, enum: [PLN, EUR, TRY] }
+        windowStart: { type: string, format: date-time }
+        windowEndExclusive: { type: string, format: date-time }
+        segmentationPolicyVersion: { type: string, example: rfm-v1 }
+        recommendationPolicyVersion: { type: string, example: campaign-v1 }
+        segmentFilter:
+          type: string
+          nullable: true
+          enum: [VIP, LOYAL, NEW, AT_RISK, INACTIVE, null]
+        requiresHumanReview: { type: boolean, enum: [true] }
+        automatedSendingEnabled: { type: boolean, enum: [false] }
+        recommendations:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items: { $ref: '#/components/schemas/CampaignRecommendation' }
+    Segment:
+      type: string
+      enum: [VIP, LOYAL, NEW, AT_RISK, INACTIVE]
+    RfmScore:
+      type: integer
+      nullable: true
+      minimum: 1
+      maximum: 5
+      description: Null when there are no eligible purchases
+    CustomerSegment:
+      allOf:
+        - { $ref: '#/components/schemas/CustomerRfm' }
+        - type: object
+          required: [rScore, fScore, mScore, segment]
+          properties:
+            rScore: { $ref: '#/components/schemas/RfmScore' }
+            fScore: { $ref: '#/components/schemas/RfmScore' }
+            mScore: { $ref: '#/components/schemas/RfmScore' }
+            segment: { $ref: '#/components/schemas/Segment' }
+    SegmentationContext:
+      type: object
+      required: [referenceDate, lookbackDays, currency, windowStart, windowEndExclusive, policyVersion, segmentFilter]
+      properties:
+        referenceDate: { type: string, format: date }
+        lookbackDays: { type: integer, minimum: 1, maximum: 3660 }
+        currency: { type: string, enum: [PLN, EUR, TRY] }
+        windowStart: { type: string, format: date-time }
+        windowEndExclusive: { type: string, format: date-time }
+        policyVersion: { type: string, example: rfm-v1 }
+        segmentFilter:
+          type: string
+          nullable: true
+          enum: [VIP, LOYAL, NEW, AT_RISK, INACTIVE, null]
+    SegmentPage:
+      allOf:
+        - { $ref: '#/components/schemas/SegmentationContext' }
+        - type: object
+          required: [content, page, size, totalElements, totalPages]
+          properties:
+            content:
+              type: array
+              items: { $ref: '#/components/schemas/CustomerSegment' }
+            page: { type: integer }
+            size: { type: integer }
+            totalElements: { type: integer, format: int64 }
+            totalPages: { type: integer }
+    SegmentTotals:
+      type: object
+      required: [segment, customerCount, eligibleOrderCount, monetary]
+      properties:
+        segment: { $ref: '#/components/schemas/Segment' }
+        customerCount: { type: integer, format: int64, minimum: 0 }
+        eligibleOrderCount: { type: integer, format: int64, minimum: 0 }
+        monetary: { type: number, minimum: 0 }
+    SegmentSummary:
+      allOf:
+        - { $ref: '#/components/schemas/SegmentationContext' }
+        - type: object
+          required: [customerCount, eligibleOrderCount, monetary, segments]
+          properties:
+            customerCount: { type: integer, format: int64, minimum: 0 }
+            eligibleOrderCount: { type: integer, format: int64, minimum: 0 }
+            monetary: { type: number, minimum: 0 }
+            segments:
+              type: array
+              minItems: 5
+              maxItems: 5
+              items: { $ref: '#/components/schemas/SegmentTotals' }
     CustomerRfm:
       type: object
       required: [customerId, recencyDays, frequency, monetary]

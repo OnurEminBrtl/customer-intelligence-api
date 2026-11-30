@@ -1,9 +1,8 @@
 # Tasks
 
-## Current task
+## Current status
 
-Tasks #01-03 are technically implemented and published in commit 132d533. The developer subsequently authorized Task #04 and explicitly approved a small raw-RFM slice. Task #04 is technically implemented and verified; scoring/segments and future tasks remain out of scope. Developer learning review remains a discussion rather than an automatically completed checkbox.
-
+Tasks #01-08 of the first backend MVP are technically implemented and verified. The final complete run has 165 passing tests, and the packaged application was also exercised with the local synthetic demo. Developer learning review remains a discussion, not an automatically completed checkbox. The developer has now explicitly authorized publication of Tasks #05-08; actual publication is represented by Git history and the remote main branch. No frontend, production deployment, campaign sender or paid AI integration was added.
 ## Task #01 - Bootstrap
 
 Engineering status: complete. Java 21, Spring Boot 3.5.16, Maven Wrapper 3.3.4 and Maven 3.9.11; initial web/test foundation and English documentation.
@@ -133,3 +132,96 @@ Task #04 uses current records/statuses, not historical as-of status. Same parame
 After verification, the developer explicitly authorized committing and pushing Task #04 to the existing private repository. Publication is recorded in Git history and the remote main branch. Task #05 is not started. Suggested next scope: separately review 1-5 scoring thresholds, mutually exclusive segment rules, precedence and no-purchase handling before implementing scores/segments.
 
 Learning questions: Why is null recency different from zero? Why do eligibility filters belong in the LEFT JOIN condition when every customer must remain visible? Why must monetary values be kept in separate currencies?
+
+## Tasks #05-06 - Preparation history
+
+The developer authorized Tasks #05 and #06. A concrete proposed scoring/segment/filter/summary/export contract is in docs/segmentation.md and has been presented for review, as required by AGENTS.md. Thresholds and precedence were initially held pending confirmation; the developer subsequently approved them and authorized continuation.
+
+Independent preparation: CsvCell encoder and its 13 passing tests; shared RfmWindow extraction with all 9 existing service tests passing; existing raw aggregation SQL exposed for reuse. The implementation and verification that followed approval are recorded below. No new dependencies, schema changes or Task #07 work were introduced.
+
+## Tasks #05-06 - Implemented and verified (2026-11-30, Europe/Istanbul)
+
+The developer explicitly approved the proposed rfm-v1 thresholds, precedence and export rules. They also requested proceeding with proposed routine rules in other authorized stages without repeatedly asking. This does not mark learning review complete or start unrelated tasks.
+
+### Task #05 - RFM scoring and mutually exclusive segments
+
+- [x] Fixed reviewed 1-5 R/F/M scores for all three supported currencies.
+- [x] VIP/LOYAL/NEW/AT_RISK/INACTIVE precedence, exhaustive coverage and null no-purchase scores.
+- [x] Existing raw eligibility SQL and UTC date validation shared without changing raw-RFM behavior.
+- [x] Scores/segments computed on demand; no migration, snapshot store, cache or rule-engine dependency.
+- [x] Actual PostgreSQL threshold boundaries and segment precedence tested.
+
+### Task #06 - Filtering, summaries and safe bounded CSV
+
+- [x] Optional segment filtering before pagination/counting; stable UUID ordering.
+- [x] Full-population summary: customer/order counts and monetary totals in one requested currency.
+- [x] Five summary groups with zeros for absent groups; no page-sized totals.
+- [x] UTF-8/CRLF CSV, quoted/doubled fields, formula-start defense, safe attachment/no-store headers.
+- [x] No names/emails in the output; null scores remain empty rather than misleading zeros.
+- [x] Empty CSV, exact 10000-row success and explicit 10001-row failure with no truncation verified.
+- [x] README, policy contract, requirements, decisions and OpenAPI updated.
+
+| Executed check | Actual result |
+|---|---|
+| Focused CsvCellTest | 13 tests passed |
+| RfmServiceTest after shared window extraction | 9 tests passed |
+| Full default Maven test before integration | BUILD SUCCESS; 84 tests passed |
+| Final scripts/verify.ps1 | clean verify -Ppostgres-integration: BUILD SUCCESS |
+| Final unit/HTTP/smoke tests | 84 passed; no failures/errors/skips |
+| Existing customer/order/raw-RFM PostgreSQL tests | 19 passed |
+| Segmentation/report/export PostgreSQL tests | 46 passed |
+| Final total | 149 passed; no skipped tests |
+| OpenAPI | Eight path templates parsed; no duplicate keys; all local references resolved |
+| Test cluster | Stopped/removed on success; development data and old PostgreSQL untouched |
+
+Real integration tests verified boundary values on each currency, recency/frequency edges, inactive/no-order nulls, high-value At Risk/Inactive precedence, filtering before pagination, full-population summary balance, full filtered CSV independent of list page, exclusion of refunded/other-currency/out-of-window orders, and the exact export cap. Synthetic customer names deliberately included formula starts; they were absent from CSV.
+
+Final scope remains local prototype behavior. The policy thresholds are reviewed learning assumptions, not calibrated predictions or exchange rates. NEW is a recent single eligible purchase in this window, not a proven first lifetime purchase; INACTIVE is not proof of churn. Reports reflect current records/statuses and can change after edits/deletions. CSV formula escaping is defense in depth for typed output, not a universal guarantee for arbitrary later spreadsheet edits. The existing Java 21 Mockito agent warning remains non-failing.
+
+At the end of Tasks #05-06, no commit/push/deployment or Task #07 work had been performed. The proposed next task at that point was deterministic segment-to-campaign recommendations; no automatic campaign sending. Developer learning review is pending discussion: Why filter before pagination? Why do a page, a full summary and a complete CSV have different scopes? Why does policy precedence matter even when the raw RFM scores are correct?
+
+## Tasks #07-08 - Implemented and verified (2026-11-30, Europe/Istanbul)
+
+The developer explicitly requested completing both tasks. Scope stayed with the first backend MVP; no frontend, deployment, paid service or automatic campaign sending was introduced.
+
+### Task #07 - Deterministic campaign recommendations
+
+- [x] GET /api/v1/recommendations reuses the full selected-population segment summary.
+- [x] campaign-v1 maps all five segments to objective/action/KPI/rationale and actual audience counts.
+- [x] Optional segment filter, zero audiences and existing date/currency/window validation preserved.
+- [x] Both policy versions exposed; human review required; automated sending disabled.
+- [x] Determinism, complete mapping, invalid input and actual PostgreSQL audience behavior verified.
+
+### Task #08 - Synthetic demo, scenarios and portfolio documentation
+
+- [x] Six synthetic customers and 16 fixed orders, with a 2026-06-30 reference date.
+- [x] Explicit SQL seed and PowerShell helper; atomic empty-table guard; no reset/truncate/delete path.
+- [x] Real PostgreSQL tests prove repeat/non-empty refusal preserves existing records.
+- [x] Demo exercises all segments, excluded statuses, separate currencies, recommendations and CSV.
+- [x] Portfolio README includes problem, architecture, setup, API, sample outputs, tests and limitations.
+- [x] Recommendation/KPI contract, reproducible walkthrough and Turkish learning guide included.
+- [x] Actual packaged application responses captured as demo/sample-summary.json, sample-recommendations.json and sample-segments.csv.
+- [ ] Developer learning review (requires the developer's explanation/discussion).
+
+| Executed check | Actual result |
+|---|---|
+| Full default Maven test | BUILD SUCCESS; 97 tests passed |
+| Final scripts/verify.ps1 | clean verify -Ppostgres-integration: BUILD SUCCESS |
+| Final unit/HTTP tests | 97 passed; 0 failures/errors/skips |
+| Existing customer/order/RFM/segmentation PostgreSQL tests | 65 passed |
+| New demo/recommendation PostgreSQL scenarios | 3 passed |
+| Final total | 165 passed; no skipped tests |
+| Demo seed refusal | Existing and already seeded data preserved |
+| Seed helper PowerShell syntax | Parsed successfully |
+| OpenAPI | Nine path templates parsed; duplicate keys rejected; references resolved |
+| Disposable verification cluster | Stopped and removed on success |
+
+The complete test run emitted the existing Mockito Java-agent warning and a non-failing Windows Failsafe closed-pipe warning during fork cleanup after all suites completed. The Maven command exited successfully and all XML test results were checked; no tests were skipped or failures suppressed.
+
+### Actual local packaged-demo verification
+
+The packaged JAR started with the development profile and new project-local PostgreSQL. scripts/seed-demo.ps1 committed six synthetic customers and 16 orders to the previously empty project development tables. At referenceDate=2026-06-30 / PLN / 365 days, the live API returned customerCount=6, eligibleOrderCount=12 and monetary=1435.00. Recommendations contained five planning entries, human review true and automated sending false. CSV contained six data rows and no email/name fields. The JSON/CSV examples are captured responses, not claimed campaign performance.
+
+The application and project database were stopped afterward; the synthetic development dataset is preserved for scripts/run.ps1. The old internship PostgreSQL was not used. At implementation completion, Tasks #05-08 had not been committed/pushed. The developer subsequently explicitly authorized committing and pushing this verified backend completion; no deployment is included.
+
+For review: Why should an inactive audience be checked before selecting activation versus reactivation? Why must a recommendation's KPI name be distinguished from a measured result? How does the atomic seed guard protect existing records? The technical backend slice is complete; the later web panel and next roadmap projects require separate scope.

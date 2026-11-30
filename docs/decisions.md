@@ -91,3 +91,23 @@ This supersedes D011's prior stopping instruction for Task #04 only. It does not
 ## D015 - Task #04 publication
 
 After reviewing the completed raw-RFM slice and its 79 passing tests, the developer explicitly requested committing and pushing Task #04. Publish the scoped source/test/documentation changes to the existing private repository's main branch without force push. Recheck staged blobs for generated credentials and excluded local data. This authorizes publication only; Task #05 and deployment remain out of scope.
+
+## D016 - Approved rfm-v1 and Tasks #05-06
+
+The developer explicitly approved the proposed thresholds, segment precedence and list/summary/export scope, then asked to proceed with proposed rules in other authorized stages without repeated routine confirmation. Treat those routine choices as authorized within the requested task scope; communicate meaningful scope changes. Do not automatically start Task #07 or publish/deploy this work based on that preference alone.
+
+Implement the policy once in a native SQL CTE reused for list/count/summary/export, incorporating the existing raw RFM aggregation constant. Share its date validation through RfmWindow. No generic rule engine, new dependencies, migration, scoring table, snapshot scheduler or background export pipeline. Public policyVersion is rfm-v1; thresholds and precedence are documented in docs/segmentation.md and tested at their boundaries in PostgreSQL.
+
+Use optional segment filtering before pagination; summary/export use the full selected population. Summary returns all five groups with zeros where absent. Export only typed identifiers/metrics/context, with no names/emails. Fetch at most 10001 rows, reject >10000 as 400 EXPORT_LIMIT_EXCEEDED before serialization, and allow exactly 10000. CSV is UTF-8 with quoted/doubled fields, CRLF, safe filename and no-store headers. Formula-start encoding is additional protection; typed output and exclusion of customer free text remain the primary defense.
+
+## D017 - Tasks #07-08 recommendation baseline and safe demo
+
+The developer explicitly requested completing Tasks #07-08. Use a small campaign-v1 switch mapping existing segment-summary groups to planning guidance, rationale, KPI and actual selected-population audience counts. Keep the existing date/currency/segment validation; no duplicate scoring rules or new repository. All five entries may appear with zero audience; a segment filter returns only that entry. Requires human review and never sends campaigns or invokes a model/provider.
+
+Task #08 supplies a fixed synthetic SQL fixture (6 customers, 16 orders; referenceDate=2026-06-30), an explicit seed helper and a reproducible portfolio walkthrough. Seed only the new project-local development database after migrations. Use an atomic empty-table guard with locks; refuse repeat/non-empty loads rather than deleting or overwriting user data. Normal startup never seeds. Validate the same SQL file in disposable PostgreSQL tests and capture real local API sample outputs only from the synthetic demo.
+
+Keep the completed scope backend-only. No frontend, production authentication/deployment, paid AI, campaign sender, new framework or automatic Git publication is included. Documentation must distinguish hypotheses/KPI names from measured campaign performance and preserve the developer learning review.
+
+## D018 - Publish verified Tasks #05-08
+
+The developer explicitly requested committing and pushing the completed work. Publish the coherent, verified segmentation/report/export/recommendation/demo slice to the existing repository's main branch without force push. Include only source, tests, documentation and synthetic demo fixtures/captured outputs. Keep real .env files, generated database credentials/data, local binaries and build artifacts excluded. Recheck staged blobs and the existing 165-test report before committing; no deployment or new feature work is included.

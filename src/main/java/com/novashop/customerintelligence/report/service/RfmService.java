@@ -10,7 +10,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 
 @Service
 @Transactional(readOnly = true)
@@ -23,19 +22,12 @@ public class RfmService {
 
     public RfmReportResponse report(LocalDate referenceDate, CurrencyCode currency,
                                     int lookbackDays, int page, int size) {
-        if (referenceDate == null || currency == null || lookbackDays < 1 || lookbackDays > 3660
-                || referenceDate.getYear() < 1 || referenceDate.isAfter(LocalDate.now(ZoneOffset.UTC))) {
-            throw new InvalidRfmRequestException();
-        }
-        var startDate = referenceDate.minusDays(lookbackDays - 1L);
-        if (startDate.getYear() < 1) {
-            throw new InvalidRfmRequestException();
-        }
+        var window = RfmWindow.of(referenceDate, currency, lookbackDays);
         if (page < 0 || size < 1 || size > 100) {
             throw new InvalidPaginationException();
         }
-        var windowStart = startDate.atStartOfDay(ZoneOffset.UTC).toInstant();
-        var windowEndExclusive = referenceDate.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+        var windowStart = window.windowStart();
+        var windowEndExclusive = window.windowEndExclusive();
         var result = repository.aggregate(referenceDate, currency.name(), windowStart, windowEndExclusive,
                 PageRequest.of(page, size));
         var customers = result.map(row -> new CustomerRfmResponse(row.getCustomerId(), row.getRecencyDays(),

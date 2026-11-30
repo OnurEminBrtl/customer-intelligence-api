@@ -55,3 +55,5 @@ Sources: [PostgreSQL aggregates](https://www.postgresql.org/docs/17/functions-ag
 ## Marketing learning
 
 The report gives an analyst a reproducible definition of purchase behavior for a specified observation period/currency under current-state semantics. It is a foundation for segmentation hypotheses: recency describes freshness, frequency repeat activity, and monetary purchase value. These dimensions do not independently establish retention, permission to contact a customer or future campaign performance. Validate calculations against synthetic reference fixtures before designing scores or campaign experiments.
+
+For the subsequently approved scoring/segment/summary/export extension, see [segmentation.md](segmentation.md). The raw endpoint and its definitions remain unchanged.

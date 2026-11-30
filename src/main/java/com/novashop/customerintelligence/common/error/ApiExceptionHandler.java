@@ -16,6 +16,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.util.LinkedHashMap;
+import com.novashop.customerintelligence.segmentation.service.ExportLimitExceededException;
 import com.novashop.customerintelligence.report.service.InvalidRfmRequestException;
 import com.novashop.customerintelligence.customer.service.CustomerHasOrdersException;
 import com.novashop.customerintelligence.order.domain.InvalidOrderChangeException;
@@ -81,6 +82,10 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(InvalidRfmRequestException.class)
     ResponseEntity<Object> invalidRfmRequest(InvalidRfmRequestException exception) {
         return problem(HttpStatus.BAD_REQUEST, exception.getMessage(), "INVALID_RFM_REQUEST");
+    }
+    @ExceptionHandler(ExportLimitExceededException.class)
+    ResponseEntity<Object> exportLimit(ExportLimitExceededException exception) {
+        return problem(HttpStatus.BAD_REQUEST, exception.getMessage(), "EXPORT_LIMIT_EXCEEDED");
     }
     @ExceptionHandler(Exception.class)
     ResponseEntity<Object> unexpected(Exception exception) {

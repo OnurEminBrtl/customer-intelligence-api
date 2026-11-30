@@ -12,7 +12,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 
 public interface RfmRepository extends Repository<Customer, UUID> {
-    @Query(value = """
+    String AGGREGATE_SQL = """
             SELECT c.id AS "customerId",
                    CAST(:referenceDate AS date)
                        - CAST(MAX(o.ordered_at) AT TIME ZONE 'UTC' AS date) AS "recencyDays",
@@ -25,8 +25,9 @@ public interface RfmRepository extends Repository<Customer, UUID> {
                 AND o.ordered_at >= :windowStart
                 AND o.ordered_at < :windowEndExclusive
             GROUP BY c.id
-            ORDER BY c.id
-            """, countQuery = "SELECT COUNT(*) FROM customers", nativeQuery = true)
+            """;
+
+    @Query(value = AGGREGATE_SQL + " ORDER BY c.id", countQuery = "SELECT COUNT(*) FROM customers", nativeQuery = true)
     Page<RfmAggregate> aggregate(@Param("referenceDate") LocalDate referenceDate,
                                  @Param("currency") String currency,
                                  @Param("windowStart") Instant windowStart,
