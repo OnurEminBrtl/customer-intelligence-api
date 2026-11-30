@@ -25,17 +25,17 @@ CRUD uses `/api/v1/orders`, the same success statuses and problem format as cust
 
 No line items, payment execution, partial refund arithmetic, campaign sending, marketing consent, RFM or segment scoring are introduced by these tasks. REFUNDED is a recorded status; the application does not transfer money.
 
-## Planned remaining MVP
+## Analytics scope and remaining MVP
 
 | Capability | User and supported decision | Candidate measure |
 |---|---|---|
-| RFM calculation | Analyst: compare recency, frequency and monetary value | Reproducibility against fixed reference data |
+| Raw RFM (Task #04; implemented and verified) | Analyst: compare recency, frequency and monetary value | Reproducibility against fixed reference data |
 | VIP/Loyal/New/At Risk/Inactive segments | Marketer: select retention audiences | Rule coverage, segment counts, no overlaps |
 | Segment filtering | Marketer: inspect a manageable audience | Filter correctness |
 | Aggregate reports and safe CSV | Analyst: inspect customer mix and export necessary fields | Accurate aggregates and formula-injection protection |
 | Deterministic recommendations | Marketer: choose an action per segment | Agreement with reviewed segment-to-action rules |
 
-The developer asked to stop at the start of Task #04. No RFM implementation is authorized in the current run. Before it starts, agree on observation window, reference date/time zone, eligible statuses, full refunds, deleted orders, separate currencies, no-order customers and scoring thresholds. Do not invent thresholds silently.
+The developer subsequently authorized Task #04 and explicitly approved the narrow raw-RFM contract in docs/rfm.md. It uses a required referenceDate/currency, a default 365-day inclusive UTC window, current COMPLETED orders only, no refund/currency mixing, and all current customers with null/zero metrics when no eligible purchases exist. Scores and segments remain deferred; do not invent thresholds silently.
 
 For business learning, connect STP (segmentation, targeting, positioning), RFM, retention and churn definitions to each feature. Agree on each metric's window and denominator. An order being created is not evidence of a completed purchase, and a completed record is not a measured retention improvement.
 

@@ -16,6 +16,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 import java.util.LinkedHashMap;
+import com.novashop.customerintelligence.report.service.InvalidRfmRequestException;
 import com.novashop.customerintelligence.customer.service.CustomerHasOrdersException;
 import com.novashop.customerintelligence.order.domain.InvalidOrderChangeException;
 import com.novashop.customerintelligence.order.service.OrderNotFoundException;
@@ -76,6 +77,10 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
     ResponseEntity<Object> concurrentOrderChange(ObjectOptimisticLockingFailureException exception) {
         return problem(HttpStatus.CONFLICT, "The order was modified concurrently. Fetch it and retry.", "CONCURRENT_MODIFICATION");
+    }
+    @ExceptionHandler(InvalidRfmRequestException.class)
+    ResponseEntity<Object> invalidRfmRequest(InvalidRfmRequestException exception) {
+        return problem(HttpStatus.BAD_REQUEST, exception.getMessage(), "INVALID_RFM_REQUEST");
     }
     @ExceptionHandler(Exception.class)
     ResponseEntity<Object> unexpected(Exception exception) {

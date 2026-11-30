@@ -2,6 +2,7 @@ package com.novashop.customerintelligence;
 
 import com.novashop.customerintelligence.customer.repository.CustomerRepository;
 import org.junit.jupiter.api.Test;
+import com.novashop.customerintelligence.report.repository.RfmRepository;
 import com.novashop.customerintelligence.order.repository.OrderRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,6 +23,9 @@ class CustomerIntelligenceApplicationTests {
 
     @MockitoBean
     private OrderRepository orderRepository;
+
+    @MockitoBean
+    private RfmRepository rfmRepository;
 
     @Autowired
     private TestRestTemplate restTemplate;

@@ -2,7 +2,7 @@
 
 A Java and marketing portfolio project for **NovaShop**, a fictional e-commerce business that wants to understand customers and improve retention through targeted campaigns.
 
-**Current scope:** customer and order CRUD with PostgreSQL persistence, validation, pagination and problem responses (Tasks #02-03). See [tasks](docs/tasks.md) for actual verification and subsequent work. This is an unsecured localhost learning prototype, not a production deployment. Use synthetic data only.
+**Current scope:** customer/order CRUD and a raw RFM report with PostgreSQL persistence, validation, pagination and problem responses (Tasks #02-04). See [tasks](docs/tasks.md) for actual verification and subsequent work. This is an unsecured localhost learning prototype, not a production deployment. Use synthetic data only.
 
 ## Learning goals and architecture
 
@@ -97,6 +97,19 @@ $order = Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8080/api/v1/order
 $update = @{ totalAmount = $order.totalAmount; currency = $order.currency; orderedAt = $order.orderedAt; status = 'COMPLETED' } | ConvertTo-Json
 Invoke-RestMethod -Method Put -Uri "http://127.0.0.1:8080/api/v1/orders/$($order.id)" -ContentType 'application/json' -Body $update
 ```
+## Raw RFM report
+
+```powershell
+Invoke-RestMethod 'http://127.0.0.1:8080/api/v1/reports/rfm?referenceDate=2026-01-10&currency=PLN&lookbackDays=365&page=0&size=20'
+```
+
+referenceDate (today or earlier in UTC) and currency (PLN/EUR/TRY) are required. lookbackDays defaults to 365 and supports 1-3660, including the reference day. Page size defaults to 20, maximum 100. The response includes explicit UTC windowStart/windowEndExclusive boundaries and a page ordered by customer UUID.
+
+For each current customer, the report computes raw recencyDays (UTC calendar days since the latest eligible orderedAt), frequency (eligible order count), and monetary (exact total in the selected currency). Only current COMPLETED orders in that window/currency count. PLACED/CANCELLED/REFUNDED and deleted orders are excluded. Customers without eligible purchases remain visible with null recency, zero frequency and 0.00 monetary. Customer names and emails are not included.
+
+Example with **synthetic** data: eligible PLN purchases of 10.10 and 20.20, latest on referenceDate, produce R=0, F=2, M=30.30 PLN. An EUR purchase is separate. No currency conversion, 1-5 scores or VIP/other segment labels are applied.
+
+This uses current records/statuses with an orderedAt observation window, not a historical as-of snapshot. Later refunds/deletions can change the same report. SQL performs the aggregation without loading every order into Java. No new dependency, schema migration, scheduler, cache or separately deployed service is introduced. Full definitions and limitations: [raw RFM contract](docs/rfm.md).
 ## Tests and build
 
 ```powershell
@@ -116,4 +129,4 @@ Maven output is under ignored `target/`. The Wrapper distribution includes optio
 
 ## Scope and next decisions
 
-See [requirements](docs/requirements.md), [customer contract](docs/customer-api-proposal.md), [decisions](docs/decisions.md) and [task results](docs/tasks.md). Task #04 (RFM) has not been started. Its observation window, statuses, refund/currency policy and score thresholds need a separate review; segments, reports and recommendations follow later. RFM and financial rules will use deterministic Java/SQL. AI features, paid calls and automatic campaign sending are not implemented. No deployment has been performed; commit history is available in Git.
+See [requirements](docs/requirements.md), [customer contract](docs/customer-api-proposal.md), [decisions](docs/decisions.md) and [task results](docs/tasks.md). Task #04 implements only the explicitly approved raw-RFM contract. RFM scoring thresholds, mutually exclusive segments and recommendations remain future tasks requiring a separate rule review. RFM and financial rules will use deterministic Java/SQL. AI features, paid calls and automatic campaign sending are not implemented. No deployment has been performed; commit history is available in Git.

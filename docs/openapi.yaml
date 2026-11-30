@@ -183,6 +183,38 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /api/v1/reports/rfm:
+    get:
+      operationId: getRawRfmReport
+      summary: Raw RFM values for current customers and current order statuses
+      description: Uses orderedAt in the inclusive UTC date window, COMPLETED status and exactly one currency. No scores or segments. Current-state report, not a historical as-of snapshot. Rows are ordered by customer UUID; no names/emails are returned.
+      parameters:
+        - in: query
+          name: referenceDate
+          required: true
+          description: ISO date no later than today (UTC); observation start must be year 0001 or later
+          schema: { type: string, format: date }
+        - in: query
+          name: currency
+          required: true
+          schema: { type: string, enum: [PLN, EUR, TRY] }
+        - in: query
+          name: lookbackDays
+          description: Inclusive of referenceDate
+          schema: { type: integer, minimum: 1, maximum: 3660, default: 365 }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 0, maximum: 2147483647, default: 0 }
+        - in: query
+          name: size
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Customer RFM page, including customers without eligible purchases
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RfmReport' }
+        '400': { $ref: '#/components/responses/BadRequest' }
 components:
   requestBodies:
     Customer:
@@ -192,6 +224,38 @@ components:
           schema:
             $ref: '#/components/schemas/CustomerRequest'
   schemas:
+    CustomerRfm:
+      type: object
+      required: [customerId, recencyDays, frequency, monetary]
+      properties:
+        customerId: { type: string, format: uuid }
+        recencyDays:
+          type: integer
+          nullable: true
+          minimum: 0
+          description: UTC calendar days since latest eligible order; null when no eligible order exists
+        frequency: { type: integer, format: int64, minimum: 0 }
+        monetary:
+          type: number
+          minimum: 0
+          description: Exact sum in the report's selected currency; 0.00 when no eligible orders exist
+          example: 30.30
+    RfmReport:
+      type: object
+      required: [referenceDate, lookbackDays, currency, windowStart, windowEndExclusive, content, page, size, totalElements, totalPages]
+      properties:
+        referenceDate: { type: string, format: date }
+        lookbackDays: { type: integer, minimum: 1, maximum: 3660 }
+        currency: { type: string, enum: [PLN, EUR, TRY] }
+        windowStart: { type: string, format: date-time, description: Inclusive UTC boundary }
+        windowEndExclusive: { type: string, format: date-time, description: Exclusive UTC boundary }
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/CustomerRfm' }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
     CreateOrderRequest:
       type: object
       additionalProperties: false

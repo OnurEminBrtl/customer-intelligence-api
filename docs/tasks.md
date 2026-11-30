@@ -1,8 +1,8 @@
 # Tasks
 
-## Current stopping point
+## Current task
 
-The developer authorized Task #02 and then continuation through Task #03, stopping at the beginning of Task #04. The customer and order business rules were explicitly approved. Tasks #01-03 are technically implemented; developer learning review is reserved for the requested discussion. Do not mark that review complete on the developer's behalf.
+Tasks #01-03 are technically implemented and published in commit 132d533. The developer subsequently authorized Task #04 and explicitly approved a small raw-RFM slice. Task #04 is technically implemented and verified; scoring/segments and future tasks remain out of scope. Developer learning review remains a discussion rather than an automatically completed checkbox.
 
 ## Task #01 - Bootstrap
 
@@ -45,7 +45,7 @@ Engineering status: implemented; final verification passed. Learning review: pen
 
 No payment processing, line items, partial refunds, campaign sending, RFM or segmentation is included.
 
-## Actual verification - 2026-11-30 (Europe/Istanbul)
+## Historical verification for Tasks #01-03 - 2026-11-30 (Europe/Istanbul)
 
 Environment: Windows x64, Temurin Java 21.0.12.1, Maven 3.9.11, newly installed project-local PostgreSQL 17.12 (EDB 17.12-2).
 
@@ -81,9 +81,9 @@ Mockito still reports dynamic Java-agent loading warnings on Java 21. They did n
 
 The developer explicitly authorized committing and pushing Tasks #02-03 after the completed implementation. Publication uses a standalone Git repository rooted at customer-intelligence-api, including its required bootstrap foundation; the existing parent repository and guide are preserved. No deployment is included. Before commit, inspect staged contents and verify that local PostgreSQL binaries/data, credentials, .env files and build output are excluded. Actual publication is represented by Git history and the remote branch.
 
-## Task #04 - RFM (not started)
+## Task #04 - Raw RFM (implemented and verified)
 
-Stop here for the developer discussion. Before implementation, agree on observation window and reference date/time zone; eligible statuses; full-refund/deleted-order treatment; per-currency policy; no-order customers; and scoring thresholds. Do not invent thresholds or aggregate unlike currencies. Keep authoritative calculations deterministic Java/SQL.
+The developer approved one read-only endpoint with required referenceDate/currency, default 365-day inclusive UTC window, current COMPLETED orders, per-currency totals and null/zero metrics for no eligible purchases. See docs/rfm.md for the complete contract. Code and focused tests are complete; clean verify passed with actual PostgreSQL integration tests. No scoring thresholds, segments, new framework or schema migration are introduced.
 
 ## Developer learning review for the discussion
 
@@ -100,3 +100,36 @@ The generated JAR was started with the development profile and the newly provisi
 The packaged application and project development PostgreSQL instance were stopped after verification; development data and generated credentials are preserved under ignored .local/development. The next run can use scripts/run.ps1. No test or application process is intentionally left running. No global PostgreSQL service or old internship database was changed.
 
 For Task #04 discussion, also decide whether orderedAt is the relevant business event date: this MVP does not record a completedAt timestamp or historical status transitions, so it cannot reconstruct historical as-of status without additional modeling.
+
+## Task #04 verification - 2026-11-30 (Europe/Istanbul)
+
+- [x] Raw-RFM scope explicitly approved; business rules documented in docs/rfm.md.
+- [x] One read-only endpoint, SQL aggregation, DTOs and existing pagination/error conventions.
+- [x] UTC inclusive-date/half-open-timestamp window, current COMPLETED status, selected currency only.
+- [x] Null recency and zero frequency/monetary for customers without eligible purchases.
+- [x] Unit/HTTP validation and actual PostgreSQL edge cases verified.
+- [x] README, requirements, decisions and OpenAPI updated.
+- [x] No dependencies, infrastructure, schema migration, scoring or segment rules added.
+- [ ] Developer learning review (not marked complete on the developer's behalf).
+
+| Executed check | Result |
+|---|---|
+| Initial full unit run | 60 tests, 1 fixture-related failure: Mockito returned default Integer 0 instead of intended null |
+| Targeted RfmServiceTest after explicit null fixture correction | BUILD SUCCESS; 9 tests passed |
+| Final scripts/verify.ps1 | clean verify -Ppostgres-integration: BUILD SUCCESS |
+| Final unit/HTTP/smoke tests | 60 passed; 0 failures/errors/skips |
+| Existing customer/order PostgreSQL tests | 12 passed; 0 failures/errors/skips |
+| New RFM PostgreSQL tests | 7 passed; 0 failures/errors/skips |
+| Final total | 79 passed; no skipped tests |
+| Disposable test cluster | Stopped and removed on success; development database unchanged |
+| OpenAPI document | Parsed; no duplicate keys; all local references resolve |
+
+The Mockito fixture was corrected to represent the approved no-purchase case accurately; the expected null contract was not weakened. Actual PostgreSQL tests also verify null recency. Existing Java 21 Mockito dynamic-agent warnings remain non-failing and unchanged.
+
+The new seven production files live under report/{controller,service,repository,dto}. Existing error handling gains only the RFM 400 case, and the database-free smoke test replaces the additional read-only repository. No all-order entity loading, per-customer queries, stored snapshots, scheduler, cache, generic analytics framework or new external service is introduced.
+
+Task #04 uses current records/statuses, not historical as-of status. Same parameters can yield different results after later order edits/deletions; UTC calendar recency is window-relative, not lifetime recency. No names/emails are returned. The local API remains unsecured and is not production-ready.
+
+After verification, the developer explicitly authorized committing and pushing Task #04 to the existing private repository. Publication is recorded in Git history and the remote main branch. Task #05 is not started. Suggested next scope: separately review 1-5 scoring thresholds, mutually exclusive segment rules, precedence and no-purchase handling before implementing scores/segments.
+
+Learning questions: Why is null recency different from zero? Why do eligibility filters belong in the LEFT JOIN condition when every customer must remain visible? Why must monetary values be kept in separate currencies?

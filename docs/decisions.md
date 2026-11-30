@@ -79,3 +79,15 @@ On 2026-11-30 the developer explicitly requested committing and pushing complete
 The first commit contains the required bootstrap foundation together with the completed customer/order vertical slices, tests and documentation. Do not reconstruct an artificial Task #02-only intermediate state. Target the existing private OnurEminBrtl/customer-intelligence-api repository on main, without force pushing.
 
 Keep .tools, .local, target, actual .env files, generated connection/admin password files, private keys and database backups ignored. Commit .env.example with an empty password and document that it is not automatically loaded by Spring Boot. Preserve executable Git modes for Unix Maven Wrapper scripts. Inspect staged blobs for actual generated credentials before commit; no deployment or Task #04 implementation is included.
+
+## D014 - Approved small Task #04 raw-RFM scope
+
+The developer authorized Task #04 after the earlier stopping point and asked to avoid overengineering. They explicitly approved a single GET /api/v1/reports/rfm endpoint with required referenceDate/currency, default 365-day reference-inclusive UTC observation, current COMPLETED orders only, no currency mixing or refunded/deleted orders, and all current customers with null recency/zero frequency/monetary when no eligible purchases exist. orderedAt is used; no historical status reconstruction is claimed.
+
+Implement raw metrics only. Defer 1-5 scoring thresholds and segment labels to a separately reviewed next task. Keep the existing controller/service/repository/DTO approach, PostgreSQL MAX/COUNT/SUM and BigDecimal, without new dependencies, infrastructure, jobs or schema changes. Bound lookbackDays to 1-3660 and page size to 1-100. Include explicit UTC interval metadata and only customer UUID/metrics, not names/emails. Null recency is not zero-day recency. Filters stay in the LEFT JOIN condition to preserve zero-purchase customers.
+
+This supersedes D011's prior stopping instruction for Task #04 only. It does not authorize Task #05, deployment or an automatic commit/push of this new work. Full contract: docs/rfm.md.
+
+## D015 - Task #04 publication
+
+After reviewing the completed raw-RFM slice and its 79 passing tests, the developer explicitly requested committing and pushing Task #04. Publish the scoped source/test/documentation changes to the existing private repository's main branch without force push. Recheck staged blobs for generated credentials and excluded local data. This authorizes publication only; Task #05 and deployment remain out of scope.
