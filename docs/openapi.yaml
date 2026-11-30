@@ -1,0 +1,356 @@
+openapi: 3.0.3
+info:
+  title: NovaShop Customer Intelligence API
+  version: 0.0.1
+  description: Local learning prototype using synthetic data. No authentication or campaign sending.
+servers:
+  - url: http://127.0.0.1:8080
+paths:
+  /api/v1/customers:
+    post:
+      operationId: createCustomer
+      summary: Create a customer
+      requestBody:
+        $ref: '#/components/requestBodies/Customer'
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location:
+              schema:
+                type: string
+              description: URI of the created customer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    get:
+      operationId: listCustomers
+      summary: List customers ordered by createdAt then id, both ascending
+      description: Fixed ordering is stable for an unchanged dataset; offset pages can shift during concurrent writes.
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 2147483647
+            default: 0
+        - in: query
+          name: size
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+      responses:
+        '200':
+          description: Customer page, including an empty page when no records match
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/v1/customers/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      operationId: getCustomer
+      summary: Get a customer
+      responses:
+        '200':
+          description: Customer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: replaceCustomer
+      summary: Replace every editable field of an existing customer
+      description: No upsert. Identity and creation timestamp remain unchanged. Concurrent updates use last-write-wins semantics.
+      requestBody:
+        $ref: '#/components/requestBodies/Customer'
+      responses:
+        '200':
+          description: Updated customer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    delete:
+      operationId: deleteCustomer
+      summary: Permanently delete an existing customer without orders
+      description: Customers with orders cannot be deleted (409). No cascade deletion is performed.
+      responses:
+        '204':
+          description: Deleted, no body
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/orders:
+    post:
+      operationId: createOrder
+      summary: Create a PLACED order for an existing customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateOrderRequest' }
+      responses:
+        '201':
+          description: Created
+          headers:
+            Location:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    get:
+      operationId: listOrders
+      summary: List orders by orderedAt then id, ascending
+      parameters:
+        - in: query
+          name: customerId
+          schema: { type: string, format: uuid }
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 0, maximum: 2147483647, default: 0 }
+        - in: query
+          name: size
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: Order page; unknown customer filter yields an empty page
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /api/v1/orders/{id}:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: getOrder
+      responses:
+        '200': { $ref: '#/components/responses/OrderOk' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      operationId: replaceOrder
+      description: Customer association is immutable. Purchase details are editable only while PLACED. Transitions are PLACED to COMPLETED/CANCELLED and COMPLETED to REFUNDED; exact no-ops are allowed. Stale concurrent writes return 409.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateOrderRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/OrderOk' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      operationId: deleteOrder
+      description: Permanent deletion for this synthetic learning MVP; revisit audit/retention before real use.
+      responses:
+        '204': { description: Deleted }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+components:
+  requestBodies:
+    Customer:
+      required: true
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/CustomerRequest'
+  schemas:
+    CreateOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [customerId, totalAmount, currency, orderedAt]
+      properties:
+        customerId: { type: string, format: uuid }
+        totalAmount: { type: number, minimum: 0.01, maximum: 999999999999.99, multipleOf: 0.01, example: 123.45 }
+        currency: { type: string, enum: [PLN, EUR, TRY] }
+        orderedAt:
+          type: string
+          format: date-time
+          description: Must not be in the future
+    UpdateOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [totalAmount, currency, orderedAt, status]
+      properties:
+        totalAmount: { type: number, minimum: 0.01, maximum: 999999999999.99, multipleOf: 0.01 }
+        currency: { type: string, enum: [PLN, EUR, TRY] }
+        orderedAt:
+          type: string
+          format: date-time
+          description: Must not be in the future
+        status: { type: string, enum: [PLACED, COMPLETED, CANCELLED, REFUNDED] }
+    OrderResponse:
+      type: object
+      required: [id, customerId, totalAmount, currency, orderedAt, status, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid, readOnly: true }
+        customerId: { type: string, format: uuid, readOnly: true }
+        totalAmount: { type: number, example: 123.45 }
+        currency: { type: string, enum: [PLN, EUR, TRY] }
+        orderedAt: { type: string, format: date-time }
+        status: { type: string, enum: [PLACED, COMPLETED, CANCELLED, REFUNDED] }
+        createdAt: { type: string, format: date-time, readOnly: true }
+        updatedAt: { type: string, format: date-time, readOnly: true }
+    OrderPage:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items: { $ref: '#/components/schemas/OrderResponse' }
+        page: { type: integer }
+        size: { type: integer }
+        totalElements: { type: integer, format: int64 }
+        totalPages: { type: integer }
+    CustomerRequest:
+      type: object
+      additionalProperties: false
+      required: [firstName, lastName, email]
+      description: Strings are stripped before validation. Email is lowercased using Locale.ROOT. Audit fields are rejected as unknown properties.
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: '\S'
+          example: Ada
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 100
+          pattern: '\S'
+          example: Lovelace
+        email:
+          type: string
+          format: email
+          maxLength: 254
+          example: ada@example.test
+    CustomerResponse:
+      type: object
+      required: [id, firstName, lastName, email, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        firstName:
+          type: string
+        lastName:
+          type: string
+        email:
+          type: string
+          format: email
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: UTC timestamp with microsecond precision
+        updatedAt:
+          type: string
+          format: date-time
+          readOnly: true
+          description: UTC timestamp with microsecond precision
+    CustomerPage:
+      type: object
+      required: [content, page, size, totalElements, totalPages]
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/CustomerResponse'
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+    Problem:
+      type: object
+      required: [type, title, status, detail, code]
+      properties:
+        type:
+          type: string
+          example: about:blank
+        title:
+          type: string
+          example: Bad Request
+        status:
+          type: integer
+          example: 400
+        detail:
+          type: string
+          example: Request validation failed.
+        instance:
+          type: string
+        code:
+          type: string
+          example: VALIDATION_FAILED
+        errors:
+          type: object
+          additionalProperties:
+            type: string
+          description: Field-to-message map for validation failures; excludes rejected values
+  responses:
+    OrderOk:
+      description: Order
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/OrderResponse' }
+    BadRequest:
+      description: Invalid fields, malformed JSON/UUID, unknown fields or invalid pagination
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Customer or order does not exist
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: Duplicate email, customer with orders, invalid order change or concurrent modification
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'

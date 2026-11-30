@@ -1,0 +1,8 @@
+# Local Windows development defaults; deployment tuning is outside this task.
+spring:
+  datasource:
+    hikari:
+      maximum-pool-size: 4
+      minimum-idle: 2
+      connection-timeout: 60000
+      validation-timeout: 30000

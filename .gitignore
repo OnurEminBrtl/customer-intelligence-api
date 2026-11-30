@@ -1,0 +1,42 @@
+# Build output
+/target/
+
+# Local IDE configuration
+/.idea/
+/.vscode/
+*.iml
+.classpath
+.project
+.settings/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.yaml
+application-local.properties
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Project-local PostgreSQL binaries, clusters and credentials
+/.tools/
+/.local/
+
+# Exported credentials, private keys and database backups
+connection.json
+admin-password.txt
+pgpass.conf
+.pgpass
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.dump
+*.backup
+/backups/

@@ -1,0 +1,81 @@
+# Decisions
+
+## D001 - Java 21 and Spring Boot 3.5.16
+
+Use Java 21 and Spring Boot 3.5.16, a stable published release compatible with Java 21 and the working guide's JUnit 5 baseline. Its parent POM manages compatible library/plugin versions. Do not independently pin transitive dependencies without a demonstrated need.
+
+Spring Initializr currently lists Boot 4.x releases rather than 3.5.x. The project is therefore authored as a minimal Maven project using the published 3.5.16 parent; no silent move to Boot 4 or its testing baseline is made. Revisit support and upgrades before deployment.
+
+References: https://docs.spring.io/spring-boot/3.5/system-requirements.html and https://docs.spring.io/spring-boot/3.5/reference/testing/index.html
+
+## D002 - Reproducible build with Maven Wrapper
+
+Use official Maven Wrapper 3.3.4 only-script files and pin Maven 3.9.11. Both distributions were confirmed available from Maven Central. A global Maven installation is unnecessary. The first run downloads Maven and dependencies into the user's cache. No tools are installed globally.
+
+Reference: https://maven.apache.org/tools/wrapper/
+
+## D003 - Database-independent bootstrap
+
+Task #01 includes only spring-boot-starter-web and spring-boot-starter-test. PostgreSQL, JPA, Flyway and Bean Validation are deferred to Task #02, after confirming the customer model. This avoids a datasource startup dependency and avoids temporary database credentials or an accidental in-memory database substitute.
+
+## D004 - Feature-based single application
+
+Use com.novashop.customerintelligence as the root package. Introduce customer/order/segmentation/report/recommendation packages when needed, with controller/service/repository/domain/DTO responsibilities. No premature interfaces, microservices or empty feature folders.
+
+## D005 - Local HTTP startup verification
+
+Default binding is 127.0.0.1:8080, configurable through SERVER_ADDRESS and SERVER_PORT. The startup test uses a random port and a real HTTP request. A root-path 404 is expected because no business endpoint is present. This is an unsecured local prototype, not a production deployment.
+
+## D006 - Workspace and Git scope
+
+The actual workspace is C:\Users\ASUS\Documents\ChatGPT\Java-Projects; the session initially referenced a nonexistent Java Projects directory. The parent has an existing Git repository and AGENTS.md. The application lives in customer-intelligence-api; its AGENTS.md is a copy of the shared guide so it remains available in a standalone repository.
+
+Git status works outside the restricted runner; earlier work-tree/access errors were execution-environment limitations. Preserve the existing Git metadata and guide. The private GitHub repository is https://github.com/OnurEminBrtl/customer-intelligence-api. Task #01 does not commit, change remotes or push. Decide the standalone repository boundary before publishing so unrelated future projects are not included.
+
+## D007 - Deterministic analytics before AI
+
+Implement authoritative RFM, financial metrics and eligibility in Java/SQL. Agree on observation windows, currencies, refunds, thresholds and segment precedence before implementation. AI drafts/explanations are a later optional evaluation; no paid calls or external services are added in Task #01.
+
+## D008 - Approved customer contract and persistence
+
+The developer explicitly approved UUID identity, required stripped first/last names (1-100 characters), required normalized unique email (up to 254), and server-generated UTC audit timestamps. PUT replaces editable fields; missing records are 404, duplicates 409, invalid requests 400. Customer lists use bounded zero-based pagination and fixed createdAt/id ordering. Unknown fields are rejected. Customer updates currently use last-write-wins.
+
+Use Spring Data JPA and Flyway with PostgreSQL; Hibernate ddl-auto=validate and open-in-view=false. A named case-insensitive unique email index is authoritative. saveAndFlush exposes concurrent constraint violations inside the transaction; only the relevant named violation becomes an email conflict. Static docs/openapi.yaml documents contracts without a new runtime dependency.
+
+## D009 - Fresh PostgreSQL installation requested by the developer
+
+Do not use the old internship-related PostgreSQL 15 installation, its service, saved connections or databases. Only --version/readiness checks were performed before this instruction; no old database login or data change occurred.
+
+Install PostgreSQL 17.12 from the EDB Windows x64 binaries distribution 17.12-2 linked by postgresql.org. Check the publisher's SHA-256 file before extraction. Verified archive SHA-256: 520C8C6F19ABB3B31FA83EC5E486E2F769EEDD7593D94E60A7CDA8A5BFB4DF91.
+
+Binaries are under ignored .tools/postgresql-17.12-2; data and generated credentials are under ignored .local. No system service registration, pgAdmin installation, system PATH change, external server or global PostgreSQL upgrade. The user explicitly requested this fresh installation. PostgreSQL is available under the PostgreSQL License; bundled binary dependencies retain their own licenses. Sources: https://www.postgresql.org/download/windows/ and https://www.enterprisedb.com/download-postgresql-binaries and https://www.postgresql.org/about/licence/.
+
+Use SCRAM password authentication and loopback binding. The development database is customer_intelligence on port 55432. Each verification creates a separate novashop_test cluster on an available port and runs as a non-superuser application role. Successful test clusters are stopped and removed; failed clusters are stopped and retained for diagnostics. The scripts never fall back to a system PostgreSQL installation. PostgreSQL initialization can be slow on Windows; allow an explicit readiness timeout. Wait for pg_ctl itself rather than using Start-Process -Wait, which can wait for its long-running server descendants.
+
+## D010 - Task #03 scope and approved order rules
+
+The developer authorized continuing through Task #03 and stopping at the start of Task #04. Task #03 is the next vertical slice: order CRUD. The developer explicitly approved customer-linked UUID orders, positive amounts (12 integer digits plus 2 fractional digits), explicit PLN/EUR/TRY currencies, non-future orderedAt, PLACED -> COMPLETED/CANCELLED and COMPLETED -> REFUNDED transitions, immutable customer association, and blocking deletion of a customer with orders.
+
+Use BigDecimal and NUMERIC(14,2); do not silently round money or convert/sum currencies. Creation always starts at PLACED. PUT supplies all editable fields. Purchase details can be edited while PLACED; after completion/cancellation/refund only an allowed status change or exact no-op is accepted. Repeated identical PUT is idempotent. No payment processing, line items or partial refunds. Order deletion is permanent for this synthetic learning MVP; revisit retention/audit requirements before real use.
+
+Use a named database foreign key with ON DELETE RESTRICT and map its violation to customer deletion conflict. Order @Version optimistic locking prevents stale writes from overwriting a competing transition; concurrent update conflicts return 409. Lists use bounded pagination with orderedAt/id ordering and optional customerId filtering.
+
+## D011 - Stop before RFM implementation
+
+Task #04 will define deterministic RFM calculation. No RFM code or segment thresholds are implemented here. Before starting it, review observation window, reference date/time zone, eligible statuses, full refunds, deleted orders, currencies, no-order customers and scoring thresholds. Customer records are not marketing consent; no campaign sending is added.
+
+## D012 - Shared test context and explicit local connection pool
+
+The first combined test run passed all 43 unit/HTTP tests and 6 customer PostgreSQL tests but failed while creating a second Spring context: the second Hikari pool could not obtain Flyway's additional connection within 30 seconds. Windows PostgreSQL backend startup was observably slow; the failure was not treated as a pass.
+
+Both integration classes now inherit one database configuration, allowing Spring to reuse the same context/pool. Tests and the explicit development profile use maximum pool size 4, minimum idle 2, 60-second acquisition timeout and 30-second validation timeout. This accommodates local process startup latency without skipping migration, constraints or tests. Production pooling remains a separate deployment decision.
+
+Project PostgreSQL startup options suppress SQL statements and detailed row values in error logs (log_min_error_statement=panic, log_error_verbosity=terse). Application SQL exception messages are not logged, and API errors do not return rejected customer values. Retained diagnostics from earlier failed synthetic-only test runs may contain synthetic fixture values and remain ignored.
+
+## D013 - Standalone repository and first publication
+
+On 2026-11-30 the developer explicitly requested committing and pushing completed Tasks #02-03 with careful ignore/environment handling. The parent Java-Projects repository has no commits; preserve it and its guide. Initialize a separate Git repository at customer-intelligence-api so GitHub contains this project's files at its root and cannot inadvertently include sibling projects.
+
+The first commit contains the required bootstrap foundation together with the completed customer/order vertical slices, tests and documentation. Do not reconstruct an artificial Task #02-only intermediate state. Target the existing private OnurEminBrtl/customer-intelligence-api repository on main, without force pushing.
+
+Keep .tools, .local, target, actual .env files, generated connection/admin password files, private keys and database backups ignored. Commit .env.example with an empty password and document that it is not automatically loaded by Spring Boot. Preserve executable Git modes for Unix Maven Wrapper scripts. Inspect staged blobs for actual generated credentials before commit; no deployment or Task #04 implementation is included.
