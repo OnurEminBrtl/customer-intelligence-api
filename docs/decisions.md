@@ -111,3 +111,16 @@ Keep the completed scope backend-only. No frontend, production authentication/de
 ## D018 - Publish verified Tasks #05-08
 
 The developer explicitly requested committing and pushing the completed work. Publish the coherent, verified segmentation/report/export/recommendation/demo slice to the existing repository's main branch without force push. Include only source, tests, documentation and synthetic demo fixtures/captured outputs. Keep real .env files, generated database credentials/data, local binaries and build artifacts excluded. Recheck staged blobs and the existing 165-test report before committing; no deployment or new feature work is included.
+
+## D019 - First local MarketFlow web panel
+
+On 2026-12-01 the developer requested proceeding with a modern website after reviewing available skills and design tools. Add a bounded, local, read-only React/TypeScript panel in web/ over the existing Java API: overview, customers, orders, segments, recommendations and CSV. Keep current business rules and project-local PostgreSQL; do not use the internship installation. Use Vite proxying, plain CSS, local fonts and Lucide, without new services/MCP connections or paid calls. No UI kit, state framework or charting dependency is needed for this slice. Deployment and Git publication are not included.
+
+Keep report query drafts separate from applied values, abort obsolete requests, and distinguish full report charts from filtered/paged rows. Never invent growth trends or KPI results. Provide explicit loading/error/empty states and an opt-in labelled captured synthetic report, fixed to 2026-06-30/365 days/PLN. Demo mode disables live record navigation and CSV; it never seeds or mutates the database. Native dialog/focus behavior and reduced motion support are required. Desktop/mobile browser checks use existing Chrome through Playwright after the native helper failed to start (invalid-directory error 267). See docs/web.md and web/README.md.
+
+
+## D020 - Close the portfolio scope and publish the local web panel
+
+On 2026-12-01 the developer requested retaining this as the completed project, finalizing the README and pushing all appropriate work to GitHub, with attention to data exclusions. Treat the backend MVP and read-only local MarketFlow panel as the completed repository scope. Other industries or later roadmap modules are separate work, not requirements to implement now.
+
+Commit the reviewed web source, tests, lockfile, scoped ignore rules and current documentation to the existing main branch without force push. Inspect the actual staged blobs for local credential values, token/private-key patterns and unwanted runtime files before committing. Include only clearly synthetic demonstration inputs/outputs; exclude PostgreSQL binaries/data, generated connection/password files, .env files, dependencies, build output, browser artifacts and logs. Verify the pushed remote head against the local commit and leave the working tree clean. This authorizes Git publication, not production deployment or a repository visibility change.

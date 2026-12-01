@@ -2,7 +2,7 @@
 
 ## Current status
 
-Tasks #01-08 of the first backend MVP are technically implemented and verified. The final complete run has 165 passing tests, and the packaged application was also exercised with the local synthetic demo. Developer learning review remains a discussion, not an automatically completed checkbox. The developer has now explicitly authorized publication of Tasks #05-08; actual publication is represented by Git history and the remote main branch. No frontend, production deployment, campaign sender or paid AI integration was added.
+Tasks #01-08 of the first backend MVP are technically implemented and verified. The final complete run has 165 passing tests, and the packaged application was also exercised with the local synthetic demo. Developer learning review remains a discussion, not an automatically completed checkbox. The developer has now explicitly authorized publication of Tasks #05-08; actual publication is represented by Git history and the remote main branch. The backend Tasks #01-08 added no frontend, production deployment, campaign sender or paid AI integration. The separately authorized local web panel is recorded under Task #09 below.
 ## Task #01 - Bootstrap
 
 Engineering status: complete. Java 21, Spring Boot 3.5.16, Maven Wrapper 3.3.4 and Maven 3.9.11; initial web/test foundation and English documentation.
@@ -225,3 +225,45 @@ The packaged JAR started with the development profile and new project-local Post
 The application and project database were stopped afterward; the synthetic development dataset is preserved for scripts/run.ps1. The old internship PostgreSQL was not used. At implementation completion, Tasks #05-08 had not been committed/pushed. The developer subsequently explicitly authorized committing and pushing this verified backend completion; no deployment is included.
 
 For review: Why should an inactive audience be checked before selecting activation versus reactivation? Why must a recommendation's KPI name be distinguished from a measured result? How does the atomic seed guard protect existing records? The technical backend slice is complete; the later web panel and next roadmap projects require separate scope.
+
+## Task #09 - First local web panel (2026-12-01, Europe/Istanbul)
+
+The developer requested a modern website after evaluating design skills and MCP options. Scope: a local, read-only MarketFlow analysis panel over the existing Java API, with no deployment, new backend, paid provider or campaign sender. Customer/order editing remains in the API rather than web forms.
+
+- [x] React/TypeScript/Vite workspace under web/, lockfile and scoped ignore rules.
+- [x] Overview with full-population segment distribution and per-currency purchase-value chart.
+- [x] Customer/order directory with real server pagination.
+- [x] Applied reference date/window/currency, server-side segment filtering and actual CSV download.
+- [x] Segment-specific recommendations with KPI context, human review and no sending.
+- [x] Explicit loading/error/empty states; opt-in, labelled synthetic report snapshot.
+- [x] Mobile navigation, local table scrolling, native dialog focus and reduced-motion support.
+- [x] Local fonts and CSS/SVG brand artwork, with no third-party photo requests or tracking.
+- [x] Setup, scope, business interpretation and Turkish learning notes.
+- [ ] Developer learning review (requires discussion, not completed by automation).
+
+| Executed check | Actual result |
+|---|---|
+| npm run build | TypeScript and Vite production build passed |
+| npm test | 4 API-boundary tests passed |
+| WEB_LIVE_API=1 npm run test:e2e | 9 Chrome browser tests passed, no skips |
+| Live Java scenario | Reports, EUR change, customer/order records, page 2 and CSV verified |
+| Desktop/mobile screenshots | Visually inspected; mobile amount overflow corrected and regression assertion passed |
+| npm audit | 0 reported vulnerabilities at verification time |
+| .\mvnw.cmd -B -ntp test | BUILD SUCCESS; 97 tests, no failures/errors/skips |
+| Git ignore checks | node_modules, dist, browser output, .env and local database credentials excluded |
+| Java changes | None; existing PostgreSQL integration suite was not rerun for this frontend-only slice |
+
+The first browser-test collection failed because Node required JSON import attributes; imports were corrected and all nine scenarios subsequently passed. The native browser helper reported invalid-directory error 267; existing Chrome through Playwright provided actual browser execution and screenshots. The old internship database was not used, and the development database was not seeded/reset or mutated by this task.
+
+Current scope is a local portfolio prototype, without authentication or public hosting. At implementation completion, no commit/push had been performed for the web slice. The developer subsequently authorized final README preparation and publication; actual publication is represented by Git history and remote main. Developer learning questions and implementation notes: docs/web.md.
+
+After verification the owned Vite/Java processes and project development PostgreSQL were stopped; synthetic data is preserved. Restart with scripts/run.ps1 and npm run dev in web/.
+
+
+## Project scope closure and web publication - 2026-12-01
+
+The developer explicitly requested keeping this repository as the completed project, updating its README and committing/pushing all appropriate work while excluding private/local data. The agreed technical scope is complete: backend MVP plus the local read-only web panel. Further roadmap projects are separate; developer learning review remains a discussion.
+
+The final README consolidates delivered behavior, both technology stacks, backend/web setup, honest dated verification, synthetic-data interpretation, repository exclusions and local-prototype limitations. No application behavior changed during this publication preparation. Existing successful test reports were reviewed; no new test pass is claimed for documentation edits.
+
+Publish only the reviewed web source/tests/lockfile, ignore rules and documentation to the existing private repository on main without force push. Exclude database/runtime data, generated passwords, real .env files, dependencies, build output and browser artifacts. Synthetic fixtures already committed remain reproducible demonstration inputs, not real customer data. Actual commit/push state is recorded by Git and the remote branch. No application deployment is included.
