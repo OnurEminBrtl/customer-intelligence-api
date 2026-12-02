@@ -2,7 +2,7 @@
 
 A Java + marketing analytics portfolio project for **NovaShop**, a fictional e-commerce business. A Spring Boot API and a React web panel turn customer/order records into explainable RFM metrics, reviewed customer segments and deterministic campaign-planning suggestions.
 
-**Status: complete for the agreed local portfolio scope.** Tasks #01-08 deliver the backend MVP; Task #09 delivers the read-only web panel. The project is retained at this scope. Customer/order editing is available through the API; the panel focuses on browsing, analysis and recommendations. There is no authentication, campaign sender, external AI integration or production deployment. Use synthetic data on localhost. Developer learning review remains separate.
+**Status:** Tasks #01–09 deliver customer intelligence and the report panel. Tasks #10–17 extend the **same application and repository** with campaign planning, audience previews, local ADMIN/READER sessions and manually recorded results. Customer/order editing stays in the API; campaign editing is available in the web panel. Use synthetic data on localhost. No message sender, AI provider or production deployment is included. See [campaign scope and walkthrough](docs/campaigns.md); learning review remains separate.
 
 ## Business problem and delivered behavior
 
@@ -98,9 +98,9 @@ npm ci
 npm run dev
 ```
 
-Use Node.js 24 (verified: 24.18.0) and npm. Open **http://127.0.0.1:5173**. Vite forwards /api requests to the local Java API on port 8080; no CORS changes or browser credentials are required.
+Use Node.js 24 (verified: 24.18.0) and npm. Open **http://127.0.0.1:5173**. Vite forwards /api requests to the local Java API on port 8080; same-origin session cookies and CSRF protection are used without CORS changes. Sign in as `admin` or `reader`; `scripts/run.ps1` creates passwords in ignored `.local/development/auth.json`.
 
-The panel opens with **2026-06-30 / 365 days / PLN**, matching the documented synthetic fixture. It includes Overview, Customers, Orders, Segments and Recommendations. Apply date/window/currency together; segment filters affect the explorer before pagination. The charts summarize the full report. Recommendations name experiments and future KPIs, not measured marketing results.
+The panel opens with **2026-06-30 / 365 days / PLN**, matching the documented synthetic fixture. It includes Overview, Customers, Orders, Segments, Recommendations and Campaigns. Apply date/window/currency together; segment filters affect the explorer before pagination. The charts summarize the full report. Recommendations name experiments and future KPIs, not measured marketing results.
 
 If the API is unavailable, the user can explicitly choose **Explore sample report**. This visibly labelled snapshot has fixed parameters; live record browsing and CSV are disabled. It never seeds, replaces or resets database records.
 
@@ -124,14 +124,19 @@ After packaging, with DB variables configured:
 java -jar .\target\customer-intelligence-api-0.0.1-SNAPSHOT.jar --spring.profiles.active=development
 ```
 
-The development profile uses a small 2-4 connection pool and explicit acquisition/validation timeouts for the observed Windows backend-startup latency. These are local settings, not production tuning. The normal Java application requires PostgreSQL. The API root at http://127.0.0.1:8080/ returns 404 because no root route exists; the web interface is served separately at port 5173.
+The development profile uses a small 2-4 connection pool and explicit acquisition/validation timeouts for the observed Windows backend-startup latency. These are local settings, not production tuning. For manual/packaged startup, also set AUTH_ADMIN_PASSWORD and optionally AUTH_READER_PASSWORD (16+ characters, maximum 72 UTF-8 bytes). Without these, no login account is created; scripts/run.ps1 supplies local generated passwords. The normal Java application requires PostgreSQL. The API root at http://127.0.0.1:8080/ returns 404 because no root route exists; the web interface is served separately at port 5173.
 
 ## API overview
 
-The full request/response contract is [docs/openapi.yaml](docs/openapi.yaml).
+The full request/response contract is [docs/openapi.yaml](docs/openapi.yaml). All data endpoints require a session: ADMIN can read/write; READER can read. Obtain CSRF with GET `/api/v1/auth/csrf`, POST form credentials to `/api/v1/auth/login`, then fetch a fresh CSRF token before a write. POST `/api/v1/auth/logout` signs out. Browser setup and examples: [campaign guide](docs/campaigns.md).
 
 | Method | Path | Behavior |
 |---|---|---|
+| POST / GET | /api/v1/campaigns | Create DRAFT / paginated newest-first list |
+| GET / PUT | /api/v1/campaigns/{id} | Detail / replace draft with current version |
+| GET | /api/v1/campaigns/{id}/audience | Current-data segment preview |
+| PUT | /api/v1/campaigns/{id}/status | Manual lifecycle transition with current version |
+| GET / PUT | /api/v1/campaigns/{id}/results | Read / replace manual A/B results with current version |
 | POST / GET | /api/v1/customers | Create (201/Location) / paginated list |
 | GET / PUT / DELETE | /api/v1/customers/{id} | Read / replace editable fields / delete without orders |
 | POST / GET | /api/v1/orders | Create PLACED order / paginated list, optional customerId |
@@ -160,6 +165,8 @@ Captured examples: [segment summary](demo/sample-summary.json), [recommendations
 
 ## Verification
 
+Campaign stage verified on **2026-12-02**: **179 Java/PostgreSQL tests, 7 frontend tests and 13 Chrome scenarios passed**, including the packaged Java API and disposable database. Production web build passed. Run `scripts/verify-web.ps1` after `scripts/verify.ps1` to reproduce all browser scenarios without changing development data; ports 8080 and 5173 must be free. See [task acceptance/evidence](docs/tasks.md) and [campaign walkthrough](docs/campaigns.md). Earlier dated counts below describe the first project stage.
+
 ```powershell
 # Fast controller/service/formatting tests; no database required:
 .\mvnw.cmd test
@@ -180,10 +187,8 @@ cd web
 npm run build
 npm test
 npm run test:e2e
-# Include the live scenario with the API and the documented seeded fixture running:
-$env:WEB_LIVE_API = '1'
-npm run test:e2e
-Remove-Item Env:WEB_LIVE_API
+# Or, from the repository root, run all browser checks with a disposable API/database:
+# .\scripts\verify-web.ps1
 ```
 
 Web verification on 2026-12-01: production build passed, **4 Vitest tests and 9 Chrome browser tests passed**, including the real Java API scenario. Desktop/mobile screenshots were visually inspected, including a corrected mobile metric overflow. The live scenario checks reports, currency changes, customer/order records, pagination and CSV. Without WEB_LIVE_API=1, that scenario is explicitly skipped. npm audit reported no vulnerabilities at verification time.
@@ -196,8 +201,8 @@ Git excludes .env files, project-local PostgreSQL binaries and clusters (.tools/
 
 ## Limits and learning
 
-This project is a localhost prototype with a read-only web panel, without authentication/authorization or production deployment. Review security, retention/auditing, consent, currency policy, scoring calibration and deployment settings before real use. There are no payments, partial refunds, status history, LLM calls or campaign execution. Offset pages/reports may change during concurrent edits.
+This project is a localhost prototype with local session authentication, ADMIN/READER authorization and campaign forms. Customer/order views remain read-only. There is no production deployment. Review security, retention/auditing, consent, currency policy, scoring calibration and deployment settings before real use. There are no payments, partial refunds, status history, LLM calls or campaign execution. Offset pages/reports may change during concurrent edits.
 
 Learning allocation is approximately 60% Java/software engineering and 40% marketing/business analytics. Explain the implementation, compare API outputs with the synthetic fixture and discuss the trade-offs using the [Turkish learning guide](docs/learning-guide.tr.md). Technical completion does not automatically complete the developer's learning review.
 
-This repository is complete at the agreed local portfolio scope. Campaign Management System and Marketing Automation Platform remain separate possible future projects; they are not unfinished requirements of this project. An optional future AI experiment must compare against this deterministic baseline with explicit evaluation, privacy, cost, latency and failure behavior. See [requirements](docs/requirements.md) and [decisions](docs/decisions.md).
+Campaign Management is now integrated in this repository under Tasks #10–17. Marketing Automation remains a later stage. An optional future AI experiment must compare against this deterministic baseline with explicit evaluation, privacy, cost, latency and failure behavior. See [requirements](docs/requirements.md) and [decisions](docs/decisions.md).

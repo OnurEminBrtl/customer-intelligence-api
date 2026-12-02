@@ -41,7 +41,7 @@ For business learning, connect STP (segmentation, targeting, positioning), RFM, 
 
 ## Engineering and operations
 
-Feature-based controller/service/repository/domain/DTO boundaries; constructor injection; explicit transactions and validation. Flyway owns the PostgreSQL schema and Hibernate validates it. UTC Instants use microsecond precision. Errors must not expose rejected customer values or SQL details. OpenAPI is in docs/openapi.yaml. The API is an unsecured localhost prototype, not production-ready.
+Feature-based controller/service/repository/domain/DTO boundaries; constructor injection; explicit transactions and validation. Flyway owns the PostgreSQL schema and Hibernate validates it. UTC Instants use microsecond precision. Errors must not expose rejected customer values or SQL details. OpenAPI is in docs/openapi.yaml. The API is a session-protected localhost prototype, not production-ready; Tasks #10–17 add ADMIN/READER access and CSRF to all data endpoints.
 
 Use only the new project-local PostgreSQL 17.12 installation requested by the developer; never use the old internship-related PostgreSQL 15 or saved connections. Development/test clusters and generated credentials are ignored, password protected and bound to loopback. The application role is not a superuser. Default tests are database-independent; the explicit integration verification uses a fresh isolated PostgreSQL cluster and must not reset development data.
 
@@ -68,3 +68,7 @@ Frontend/web panel, production authentication/authorization and hosting remain s
 ## First local web panel - authorized 2026-12-01
 
 Provide a modern read-only MarketFlow panel over existing APIs: overview, paginated customers/orders, RFM segment explorer, full-population charts, recommendation review and CSV. Date/window/currency must be explicit; do not duplicate scoring or aggregation in JavaScript. Distinguish synthetic fixed sample reports from live API responses, and label assumptions and KPI hypotheses. Include responsive layouts, focus/keyboard support and clear loading/empty/error states. Keep the existing Java/PostgreSQL architecture and localhost scope. No web editing forms, campaign execution, authentication, deployment or paid AI is included. See docs/web.md for acceptance and web/README.md for setup.
+
+## Campaign stage — Tasks #10–17
+
+The developer authorized adding this stage to the existing repository on 2026-12-02. The earlier Task #09 scope above is historical; the application now includes campaign editing, local session authentication and roles. The complete campaign contract, targeting interpretation, transitions, validated result input, KPI formulas, authorization and acceptance workflow are in [campaigns.md](campaigns.md). Customer/order editing remains API-only; campaign editing has web forms. No sending, paid AI, external service, deployment or automatic Git publication is included.

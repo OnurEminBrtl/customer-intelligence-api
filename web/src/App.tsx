@@ -41,14 +41,19 @@ import { downloadCsv, reportQuery, request } from "./api";
 import { date, money, percent, segmentMeta, shortId } from "./format";
 import { demoRecommendations, demoSegments, demoSummary } from "./demo";
 
+import Campaigns from "./Campaigns";
+import type { SessionUser } from "./SessionApp";
+
 const nav = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "customers", label: "Customers", icon: Users },
   { id: "orders", label: "Orders", icon: ShoppingBag },
   { id: "segments", label: "Segments", icon: Layers3 },
+  { id: "campaigns", label: "Campaigns", icon: Activity },
   { id: "recommendations", label: "Recommendations", icon: Lightbulb },
 ] as const;
 const titles: Record<View, { title: string; subtitle: string }> = {
+  campaigns: { title: "Turn insight into a considered plan.", subtitle: "Manage campaigns and learn from recorded results." },
   overview: {
     title: "See the people behind the purchases.",
     subtitle: "Your customer relationships, brought into focus.",
@@ -379,8 +384,9 @@ function RecommendationCard({
   );
 }
 
-export default function App() {
+export default function App({user,initialDemo=false}:{user:SessionUser|null;initialDemo?:boolean}) {
   const [view, setView] = useState<View>(() => {
+    if(initialDemo)return "overview";
     const hash = window.location.hash.slice(1);
     return nav.some((n) => n.id === hash) ? (hash as View) : "overview";
   });
@@ -393,7 +399,7 @@ export default function App() {
   const [segment, setSegment] = useState<Segment | "">("");
   const [page, setPage] = useState(0);
   const [refresh, setRefresh] = useState(0);
-  const [source, setSource] = useState<"api" | "demo">("api");
+  const [source, setSource] = useState<"api" | "demo">(initialDemo?"demo":"api");
   const [summary, setSummary] = useState<Summary | null>(null);
   const [recommendations, setRecommendations] =
     useState<Recommendations | null>(null);
@@ -468,6 +474,10 @@ export default function App() {
         controller.abort();
       };
     }
+    if(view === "campaigns") {
+      setLoading(false);
+      return ()=>controller.abort();
+    }
     const query = reportQuery(filters);
     const jobs: Promise<void>[] = [];
     const get = <T,>(path: string, setter: (value: T) => void) =>
@@ -533,7 +543,7 @@ export default function App() {
     setDraft(initialFilters);
     setPage(0);
     setSegment("");
-    if (view === "customers" || view === "orders") navigate("overview");
+    if (view === "customers" || view === "orders" || view === "campaigns") navigate("overview");
     setNotice(
       "You are exploring a fixed synthetic API snapshot from 30 June 2026.",
     );
@@ -554,7 +564,7 @@ export default function App() {
       setExporting(false);
     }
   }
-  const isReport = view !== "customers" && view !== "orders";
+  const isReport = view !== "customers" && view !== "orders" && view !== "campaigns";
   const busy = loading || !!error;
   const allIdeas = recommendations?.recommendations ?? [];
   const ideas = segment
@@ -621,10 +631,10 @@ export default function App() {
               className={"nav-item " + (view === n.id ? "active" : "")}
               aria-current={view === n.id ? "page" : undefined}
               disabled={
-                source === "demo" && (n.id === "customers" || n.id === "orders")
+                source === "demo" && (n.id === "customers" || n.id === "orders" || n.id === "campaigns")
               }
               title={
-                source === "demo" && (n.id === "customers" || n.id === "orders")
+                source === "demo" && (n.id === "customers" || n.id === "orders" || n.id === "campaigns")
                   ? "Connect the Java API to browse records"
                   : undefined
               }
@@ -829,7 +839,9 @@ export default function App() {
               </button>
             </div>
           )}
-          {loading ? (
+          {view === "campaigns" && source === "api" ? (
+            <Campaigns admin={user?.roles.includes("ADMIN")??false}/>
+          ) : loading ? (
             <div className="loading-state" role="status">
               <LoaderCircle className="spin" size={27} />
               <h2>Bringing your workspace into focus</h2>
@@ -1314,7 +1326,7 @@ export default function App() {
               ideas use campaign-v1 rules, with human review and no sending.
             </p>
             <div className="guide-policy">
-              Local prototype · No authentication · Not for public production
+              Local prototype · Session authentication · Not for public production
               deployment
             </div>
           </div>

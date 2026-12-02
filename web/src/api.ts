@@ -13,13 +13,15 @@ export function reportQuery(filters: Filters, segment: Segment | "" = "") {
 export async function request<T>(
   path: string,
   signal?: AbortSignal,
+  init: RequestInit = {},
 ): Promise<T> {
   let response: Response;
   try {
     response = await fetch("/api/v1/" + path, {
+      ...init,
       signal,
       cache: "no-store",
-      headers: { Accept: "application/json" },
+      headers: { Accept: "application/json", ...init.headers },
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError")
@@ -29,6 +31,7 @@ export async function request<T>(
     );
   }
   if (!response.ok) {
+    if (response.status === 401) window.dispatchEvent(new Event("session-expired"));
     const problem = (await response.json().catch(() => ({}))) as ApiProblem;
     throw new Error(
       problem.detail ||
@@ -37,6 +40,7 @@ export async function request<T>(
           : "The request could not be processed."),
     );
   }
+  if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
 
@@ -49,6 +53,7 @@ export async function downloadCsv(
     { cache: "no-store" },
   );
   if (!response.ok) {
+    if (response.status === 401) window.dispatchEvent(new Event("session-expired"));
     const problem = (await response.json().catch(() => ({}))) as ApiProblem;
     throw new Error(
       problem.detail ||
@@ -64,4 +69,16 @@ export async function downloadCsv(
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export async function mutate<T>(path: string, method: "POST" | "PUT", body?: unknown): Promise<T> {
+  // Fetch after each login/logout as Spring rotates CSRF tokens. Do not retry writes automatically.
+  const csrf = await request<{ token: string; headerName: string }>("auth/csrf");
+  const form = body instanceof URLSearchParams;
+  return request<T>(path, undefined, {
+    method,
+    headers: { [csrf.headerName]: csrf.token,
+      "Content-Type": form ? "application/x-www-form-urlencoded" : "application/json" },
+    body: form ? body.toString() : body === undefined ? undefined : JSON.stringify(body),
+  });
 }

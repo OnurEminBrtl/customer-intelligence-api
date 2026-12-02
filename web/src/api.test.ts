@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { downloadCsv, reportQuery, request } from "./api";
+import { downloadCsv, reportQuery, request, mutate } from "./api";
 const filters = {
   referenceDate: "2026-06-30",
   currency: "PLN" as const,
@@ -60,5 +60,37 @@ describe("API boundary", () => {
     await expect(downloadCsv(filters)).rejects.toThrow(
       "Export exceeds 10000 rows.",
     );
+  });
+});
+
+describe("Session writes", () => {
+  it("fetches a fresh CSRF token for each write and accepts no-content login/logout", async () => {
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({token:"first",headerName:"X-CSRF-TOKEN"})))
+      .mockResolvedValueOnce(new Response(null,{status:204}))
+      .mockResolvedValueOnce(new Response(JSON.stringify({token:"rotated",headerName:"X-CSRF-TOKEN"})))
+      .mockResolvedValueOnce(new Response(null,{status:204}));
+    vi.stubGlobal("fetch",fetch);
+    await mutate("auth/login","POST",new URLSearchParams({username:"admin",password:"synthetic-test-only"}));
+    await mutate("auth/logout","POST");
+    expect(fetch.mock.calls[1][1].headers["X-CSRF-TOKEN"]).toBe("first");
+    expect(fetch.mock.calls[3][1].headers["X-CSRF-TOKEN"]).toBe("rotated");
+    expect(fetch.mock.calls[1][1].headers["Content-Type"]).toBe("application/x-www-form-urlencoded");
+    expect(fetch).toHaveBeenCalledTimes(4);
+  });
+  it("does not retry a rejected write",async()=>{
+    const fetch=vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({token:"token",headerName:"X-CSRF-TOKEN"})))
+      .mockResolvedValueOnce(new Response(JSON.stringify({detail:"Campaign changed. Reload."}),{status:409}));
+    vi.stubGlobal("fetch",fetch);
+    await expect(mutate("campaigns/id/status","PUT",{status:"ACTIVE",version:0})).rejects.toThrow("Campaign changed. Reload.");
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+  it("signals session expiry for reads and exports",async()=>{
+    const dispatchEvent=vi.fn();vi.stubGlobal("window",{dispatchEvent});
+    vi.stubGlobal("fetch",vi.fn().mockImplementation(()=>Promise.resolve(new Response(JSON.stringify({detail:"Sign in."}),{status:401}))));
+    await expect(request("campaigns")).rejects.toThrow("Sign in.");
+    await expect(downloadCsv(filters)).rejects.toThrow("Sign in.");
+    expect(dispatchEvent).toHaveBeenCalledTimes(2);
+    expect(dispatchEvent.mock.calls[0][0].type).toBe("session-expired");
   });
 });

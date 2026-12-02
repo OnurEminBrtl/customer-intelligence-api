@@ -1,5 +1,9 @@
 # Java Projects — Codex Working Guide
 
+## Current implementation scope — 2026-12-02
+
+Tasks #01–09 are delivered. The developer authorized Tasks #10–17 (Campaign Management) in this same repository with minimal scope. See docs/campaigns.md, docs/tasks.md and decision D021 for current contracts. Earlier planned-MVP sections below describe the original roadmap, not missing first-stage work. Do not start the later Marketing Automation stage or publish without authorization.
+
 ## 1. Mission and learner profile
 Build a credible Junior Java Developer portfolio for the Polish job market, especially Wrocław, while developing marketing and business analytics expertise. The developer has a Computer Engineering degree, three years of university Java education, Node.js internship experience, SQL/data analytics and software testing knowledge. Do not treat the developer as a complete beginner; refresh fundamentals through implementation.
 

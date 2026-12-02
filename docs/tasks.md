@@ -2,6 +2,8 @@
 
 ## Current status
 
+As of 2026-12-02, the developer has authorized and the repository now includes the campaign stage (#10–17) in this same application/repository. Its acceptance and dated verification are recorded below. The earlier first-stage closure remains historical; see D021 and docs/campaigns.md. The developer subsequently authorized committing/pushing this stage; actual publication is represented by Git history and origin/main. No deployment is included. Developer learning review is still pending discussion.
+
 Tasks #01-08 of the first backend MVP are technically implemented and verified. The final complete run has 165 passing tests, and the packaged application was also exercised with the local synthetic demo. Developer learning review remains a discussion, not an automatically completed checkbox. The developer has now explicitly authorized publication of Tasks #05-08; actual publication is represented by Git history and the remote main branch. The backend Tasks #01-08 added no frontend, production deployment, campaign sender or paid AI integration. The separately authorized local web panel is recorded under Task #09 below.
 ## Task #01 - Bootstrap
 
@@ -267,3 +269,35 @@ The developer explicitly requested keeping this repository as the completed proj
 The final README consolidates delivered behavior, both technology stacks, backend/web setup, honest dated verification, synthetic-data interpretation, repository exclusions and local-prototype limitations. No application behavior changed during this publication preparation. Existing successful test reports were reviewed; no new test pass is claimed for documentation edits.
 
 Publish only the reviewed web source/tests/lockfile, ignore rules and documentation to the existing private repository on main without force push. Exclude database/runtime data, generated passwords, real .env files, dependencies, build output and browser artifacts. Synthetic fixtures already committed remain reproducible demonstration inputs, not real customer data. Actual commit/push state is recorded by Git and the remote branch. No application deployment is included.
+
+## Tasks #10–17 — Integrated campaign management (2026-12-02)
+
+Engineering status: implemented and verified for the documented local scope. Learning review: pending developer discussion. The developer explicitly authorized all eight steps together and requested avoiding overengineering/speculative features.
+
+| Task | Delivered acceptance |
+|---|---|
+| #10 — Scope/model/rules | docs/campaigns.md defines fields, contracts, states, audience interpretation, KPI denominators, roles, limitations and reproducible walkthrough. D021 records same-repository authorization. |
+| #11 — Campaign API | V3 migration, UUID entities, DTO validation, create/read/replace-draft APIs, bounded newest-first pagination, shared problem responses and OpenAPI. |
+| #12 — Segment audience | Existing SegmentationService reused for current-data preview; activation saves count/time without recipient data or new scoring thresholds. |
+| #13 — Lifecycle | DRAFT -> ACTIVE/CANCELLED; ACTIVE -> COMPLETED/CANCELLED; terminal protection, nonempty activation, version checks and real optimistic-lock coverage. |
+| #14 — Login/roles | All data APIs require session login; ADMIN read/write, READER read. BCrypt, real CSRF filters, login/logout, expiry feedback and ignored generated local passwords. |
+| #15 — Results/KPIs | Atomic manual A/B replacement after completion, count/money/cross-arm guards, exact Java conversion/CAC/ROAS, null denominators and descriptive percentage-point comparison. No statistical winner/causal lift claimed. |
+| #16 — Web | Same panel gains Campaigns, draft forms, audience/details, status actions, result input/table, reader controls, error/reload/loading/empty states, accessible scrollable tables and mobile layout. |
+| #17 — Verification/demo/docs | Full backend verification, build, frontend boundary tests, isolated packaged-API/Chrome walkthrough, inspected desktop/mobile screenshots and current setup/API/learning documents. |
+
+Executed verification on 2026-12-02:
+
+- `scripts/verify.ps1`: **105 unit/HTTP tests + 74 PostgreSQL integration tests = 179 passed**, zero failures/errors/skips. Fresh V1–V3 migration, constraints, stale versions, actual optimistic locking, frozen details, empty audience, impossible/fractional/null/missing counts, date/money boundaries and existing report/order/customer regressions included. Packaged JAR built successfully.
+- `npm run build --prefix web`: TypeScript/Vite production build passed.
+- `npm test --prefix web`: **7 passed**, including fresh CSRF per mutation, 204 login/logout, session-expiry events and no automatic retry of rejected writes.
+- `scripts/verify-web.ps1`: **13 Chrome tests passed, no skips**, including real login/create/edit/activate/complete/results/reload/logout/reader flow plus original real reports/currencies/records/pagination/CSV. Reader write authorization is also covered by actual security filters. Desktop/mobile screenshots were inspected; campaign panel padding/pagination and session-bar layering were corrected, with viewport/scroll assertions.
+- OpenAPI parsed using the already-installed SnakeYAML, duplicate keys rejected and all local references resolved (18 paths). Updated PowerShell scripts parsed. `git diff --check` passed. Local Markdown links and generated-credential/token exclusions were checked without printing credentials.
+- Both verification helpers use dedicated disposable project-local databases. Successful clusters are stopped and removed; diagnostic clusters from failed attempts are stopped and ignored. The development database was neither seeded nor reset for these checks. No API/preview process is intentionally left running.
+
+Failures investigated: the first real login test exposed a missing explicit BCrypt PasswordEncoder bean; it was corrected. Strict null-integer rejection changed the earliest invalid-body error from Bean Validation to JSON parsing; the controller test now supplies lookbackDays when checking Bean Validation. One browser assertion expected preserved decimal zeros on a JSON number; it now checks the actual numeric display. Full-page screenshots were taken after scrolling to top with transitions finished; the first images exposed campaign padding/pagination and session-bar overlap, which were repaired and verified. No failed check is represented as a pass.
+
+Only the security starter and its test support were added; versions remain managed by the existing Boot parent. No JWT, broker, separate service, background sender, paid AI, production deployment, automatic commit/push or Marketing Automation work was added. See docs/campaigns.md for the honest manual-result/attribution limitations and Turkish learning questions.
+
+## Campaign stage publication — 2026-12-02
+
+The developer explicitly requested committing/pushing the completed Tasks #10–17 and explaining the application's current behavior. Existing successful verification is 179 backend/PostgreSQL tests, 7 frontend boundary tests and 13 Chrome scenarios; no new test execution is claimed for this publication-only change. Review staged blobs, secret exclusions and whitespace, commit the scoped source/tests/docs, then push to the existing origin/main without force push and verify local/remote HEAD equality. No real customer data, generated credentials, local databases or browser artifacts are included. No deployment is requested.

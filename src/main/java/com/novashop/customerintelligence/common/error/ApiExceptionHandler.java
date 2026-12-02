@@ -77,7 +77,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
     ResponseEntity<Object> concurrentOrderChange(ObjectOptimisticLockingFailureException exception) {
-        return problem(HttpStatus.CONFLICT, "The order was modified concurrently. Fetch it and retry.", "CONCURRENT_MODIFICATION");
+        return problem(HttpStatus.CONFLICT, "The record was modified concurrently. Fetch it and retry.", "CONCURRENT_MODIFICATION");
     }
     @ExceptionHandler(InvalidRfmRequestException.class)
     ResponseEntity<Object> invalidRfmRequest(InvalidRfmRequestException exception) {
@@ -86,6 +86,10 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ExportLimitExceededException.class)
     ResponseEntity<Object> exportLimit(ExportLimitExceededException exception) {
         return problem(HttpStatus.BAD_REQUEST, exception.getMessage(), "EXPORT_LIMIT_EXCEEDED");
+    }
+    @ExceptionHandler(com.novashop.customerintelligence.campaign.service.CampaignException.class)
+    ResponseEntity<Object> campaign(com.novashop.customerintelligence.campaign.service.CampaignException e) {
+        return problem(e.status(), e.getMessage(), e.code());
     }
     @ExceptionHandler(Exception.class)
     ResponseEntity<Object> unexpected(Exception exception) {

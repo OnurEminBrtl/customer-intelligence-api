@@ -4,6 +4,9 @@ import summary from "../../demo/sample-summary.json" with { type: "json" };
 import recommendations from "../../demo/sample-recommendations.json" with { type: "json" };
 import { demoSegments } from "../src/demo";
 
+test.beforeEach(async ({page},info)=>{
+  if(!info.title.includes("real Java API")) await page.route("**/api/v1/auth/me",route=>route.fulfill({json:{username:"admin",roles:["ADMIN"]}}));
+});
 async function reports(page: Page) {
   await page.route("**/api/v1/**", async (route) => {
     const url = new URL(route.request().url());
@@ -26,7 +29,7 @@ async function reports(page: Page) {
         },
       });
     }
-    return route.continue();
+    return route.fallback();
   });
 }
 test("renders the report and captures the desktop design", async ({ page }) => {
@@ -110,7 +113,8 @@ test("opens a recommendation with human review, then restores focus on Escape", 
 test("keeps an offline API explicit and allows opt-in to the fixed snapshot", async ({
   page,
 }) => {
-  await page.route("**/api/v1/**", (route) => route.abort("connectionrefused"));
+  await page.route("**/api/v1/**", (route) => route.request().url().endsWith("/auth/me")
+    ? route.fulfill({json:{username:"admin",roles:["ADMIN"]}}) : route.abort("connectionrefused"));
   await page.goto("/");
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(
@@ -233,6 +237,13 @@ test("reads reports, currencies, records, pagination and CSV from the real Java 
     process.env.WEB_LIVE_API !== "1",
     "Set WEB_LIVE_API=1 with the Java API running to exercise the real backend.",
   );
+  const csrf=await (await request.get("/api/v1/auth/csrf")).json();
+  expect((await request.post("/api/v1/auth/login",{form:{username:"admin",password:process.env.WEB_ADMIN_PASSWORD!},headers:{[csrf.headerName]:csrf.token}})).status()).toBe(204);
+  await page.goto("/");
+  await page.getByLabel("Username",{exact:true}).fill("admin");
+  await page.getByLabel("Password",{exact:true}).fill(process.env.WEB_ADMIN_PASSWORD!);
+  await page.getByRole("button",{name:"Sign in",exact:true}).click();
+  await expect(page.getByRole("button",{name:"Sign out",exact:true})).toBeVisible();
   const response = await request.get(
     "/api/v1/reports/segments?referenceDate=2026-06-30&currency=PLN&lookbackDays=365",
   );

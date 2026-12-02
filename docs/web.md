@@ -1,3 +1,5 @@
+> Task #09 below records the first web slice. Tasks #10–17 now extend it with local login and campaign forms; see [campaigns.md](campaigns.md) for the current contract and workflow.
+
 # Local web panel - first slice
 
 ## Scope and acceptance

@@ -2,9 +2,11 @@ openapi: 3.0.3
 info:
   title: NovaShop Customer Intelligence API
   version: 0.0.1
-  description: Local learning prototype using synthetic data. No authentication or campaign sending.
+  description: Local synthetic-data prototype. Session authentication protects all data endpoints; ADMIN writes, ADMIN/READER read. Every write requires the current X-CSRF-TOKEN from GET /auth/csrf. No campaign sending or production hosting.
 servers:
   - url: http://127.0.0.1:8080
+security:
+  - SessionCookie: []
 paths:
   /api/v1/customers:
     post:
@@ -13,6 +15,10 @@ paths:
       requestBody:
         $ref: '#/components/requestBodies/Customer'
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '201':
           description: Created
           headers:
@@ -48,6 +54,10 @@ paths:
             maximum: 100
             default: 20
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '200':
           description: Customer page, including an empty page when no records match
           content:
@@ -68,6 +78,10 @@ paths:
       operationId: getCustomer
       summary: Get a customer
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '200':
           description: Customer
           content:
@@ -85,6 +99,10 @@ paths:
       requestBody:
         $ref: '#/components/requestBodies/Customer'
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '200':
           description: Updated customer
           content:
@@ -102,6 +120,10 @@ paths:
       summary: Permanently delete an existing customer without orders
       description: Customers with orders cannot be deleted (409). No cascade deletion is performed.
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '204':
           description: Deleted, no body
         '400':
@@ -120,6 +142,10 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/CreateOrderRequest' }
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '201':
           description: Created
           headers:
@@ -144,6 +170,10 @@ paths:
           name: size
           schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '200':
           description: Order page; unknown customer filter yields an empty page
           content:
@@ -159,6 +189,10 @@ paths:
     get:
       operationId: getOrder
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '200': { $ref: '#/components/responses/OrderOk' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -171,6 +205,10 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/UpdateOrderRequest' }
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '200': { $ref: '#/components/responses/OrderOk' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -179,6 +217,10 @@ paths:
       operationId: deleteOrder
       description: Permanent deletion for this synthetic learning MVP; revisit audit/retention before real use.
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '204': { description: Deleted }
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -209,6 +251,10 @@ paths:
           name: size
           schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '200':
           description: Customer RFM page, including customers without eligible purchases
           content:
@@ -228,6 +274,10 @@ paths:
         - { $ref: '#/components/parameters/SegmentPage' }
         - { $ref: '#/components/parameters/SegmentSize' }
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '200':
           description: Filtered page ordered by customer UUID
           content:
@@ -245,6 +295,10 @@ paths:
         - { $ref: '#/components/parameters/SegmentLookback' }
         - { $ref: '#/components/parameters/SegmentFilter' }
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '200':
           description: Full selected-population summary
           content:
@@ -262,6 +316,10 @@ paths:
         - { $ref: '#/components/parameters/SegmentLookback' }
         - { $ref: '#/components/parameters/SegmentFilter' }
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '200':
           description: Complete matching CSV within the export limit
           headers:
@@ -286,13 +344,279 @@ paths:
         - { $ref: '#/components/parameters/SegmentLookback' }
         - { $ref: '#/components/parameters/SegmentFilter' }
       responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '200':
           description: Campaign-planning guidance under campaign-v1 and the current segmentation policy
           content:
             application/json:
               schema: { $ref: '#/components/schemas/RecommendationResponse' }
         '400': { $ref: '#/components/responses/BadRequest' }
+  "/api/v1/campaigns":
+    post:
+      operationId: "createCampaign"
+      summary: "ADMIN creates a draft; version must be zero"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CampaignRequest"
+      responses:
+        "201":
+          description: "Created"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CampaignResponse"
+          headers:
+            Location:
+              schema:
+                type: "string"
+              description: "New campaign URI"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+    get:
+      operationId: "listCampaigns"
+      summary: "List campaigns newest first by createdAt/id"
+      parameters: [{"name": "page", "in": "query", "schema": {"type": "integer", "default": 0, "minimum": 0}}, {"name": "size", "in": "query", "schema": {"type": "integer", "default": 20, "minimum": 1, "maximum": 100}}]
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CampaignPage"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/api/v1/campaigns/{id}":
+    parameters: [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}]
+    get:
+      operationId: "getCampaign"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CampaignResponse"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+    put:
+      operationId: "updateCampaign"
+      summary: "ADMIN replaces draft fields with its last-read version"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CampaignRequest"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CampaignResponse"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/api/v1/campaigns/{id}/audience":
+    parameters: [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}]
+    get:
+      operationId: "previewCampaignAudience"
+      description: "Current-data segment summary. This is not a stored recipient list, consent or historic as-of reconstruction."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/SegmentSummary"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/api/v1/campaigns/{id}/status":
+    parameters: [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}]
+    put:
+      operationId: "changeCampaignStatus"
+      description: "ADMIN manually changes planning status. DRAFT to ACTIVE/CANCELLED; ACTIVE to COMPLETED/CANCELLED; same-state no-op allowed. Activation requires audience > 0 and records its count only. Never sends a message."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CampaignStatusRequest"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CampaignResponse"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/api/v1/campaigns/{id}/results":
+    parameters: [{"name": "id", "in": "path", "required": true, "schema": {"type": "string", "format": "uuid"}}]
+    get:
+      operationId: "getCampaignResults"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CampaignResultsResponse"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+    put:
+      operationId: "recordCampaignResults"
+      description: "ADMIN replaces both manual aggregate arms for a COMPLETED campaign. Require newCustomers <= conversions <= exposed, combined exposure <= activation count, zero spend/revenue for empty arms and no revenue without conversion. Advances campaign version. No significance or causal lift is claimed. See docs/campaigns.md for formulas and denominator policy."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CampaignResultsRequest"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CampaignResultsResponse"
+        "400":
+          "$ref": "#/components/responses/BadRequest"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+        "404":
+          "$ref": "#/components/responses/NotFound"
+        "409":
+          "$ref": "#/components/responses/Conflict"
+  "/api/v1/auth/csrf":
+    get:
+      operationId: "getCsrfToken"
+      security: []
+      description: "Obtain session-bound CSRF token and header name. Refresh after login/logout and before writes."
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/CsrfToken"
+  "/api/v1/auth/me":
+    get:
+      operationId: "getSessionUser"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/SessionUser"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+  "/api/v1/auth/login":
+    post:
+      operationId: "login"
+      security: []
+      parameters: [{"name": "X-CSRF-TOKEN", "in": "header", "required": true, "schema": {"type": "string"}}]
+      description: "Session cookie from GET /auth/csrf and its CSRF header required. Session ID rotates after successful login."
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: "object"
+              additionalProperties: false
+              required: ["username", "password"]
+              properties:
+                username:
+                  type: "string"
+                password:
+                  type: "string"
+                  format: "password"
+      responses:
+        "204":
+          description: "Signed in; fetch a fresh CSRF token"
+        "401":
+          "$ref": "#/components/responses/Unauthorized"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
+  "/api/v1/auth/logout":
+    post:
+      operationId: "logout"
+      parameters: [{"name": "X-CSRF-TOKEN", "in": "header", "required": true, "schema": {"type": "string"}}]
+      responses:
+        "204":
+          description: "Session invalidated"
+        "403":
+          "$ref": "#/components/responses/Forbidden"
 components:
+  securitySchemes:
+    SessionCookie:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
   requestBodies:
     Customer:
       required: true
@@ -330,6 +654,281 @@ components:
       name: size
       schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
   schemas:
+    CampaignRequest:
+      type: "object"
+      additionalProperties: false
+      required: ["name", "objective", "segment", "channel", "budget", "currency", "startDate", "endDate", "referenceDate", "lookbackDays", "version"]
+      properties:
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+        objective:
+          type: "string"
+          minLength: 1
+          maxLength: 1000
+        segment:
+          "$ref": "#/components/schemas/Segment"
+        channel:
+          type: "string"
+          enum: ["EMAIL", "SMS", "SOCIAL"]
+        budget:
+          description: Nonnegative decimal; numeric strings preserve browser input precision.
+          oneOf: [{"type":"number","minimum":0,"maximum":999999999999.99,"multipleOf":0.01},{"type":"string","pattern":"^[0-9]{1,12}(\\.[0-9]{1,2})?$"}]
+        currency:
+          type: "string"
+          enum: ["PLN", "EUR", "TRY"]
+        startDate:
+          type: "string"
+          format: "date"
+        endDate:
+          type: "string"
+          format: "date"
+        referenceDate:
+          type: "string"
+          format: "date"
+        lookbackDays:
+          type: "integer"
+          minimum: 1
+          maximum: 3660
+        version:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+    CampaignResponse:
+      type: "object"
+      additionalProperties: false
+      required: ["name", "objective", "segment", "channel", "budget", "currency", "startDate", "endDate", "referenceDate", "lookbackDays", "version", "id", "status", "audienceCountAtActivation", "activatedAt", "createdAt", "updatedAt"]
+      properties:
+        name:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+        objective:
+          type: "string"
+          minLength: 1
+          maxLength: 1000
+        segment:
+          "$ref": "#/components/schemas/Segment"
+        channel:
+          type: "string"
+          enum: ["EMAIL", "SMS", "SOCIAL"]
+        budget:
+          type: "number"
+          minimum: 0
+          maximum: 999999999999.99
+          multipleOf: 0.01
+        currency:
+          type: "string"
+          enum: ["PLN", "EUR", "TRY"]
+        startDate:
+          type: "string"
+          format: "date"
+        endDate:
+          type: "string"
+          format: "date"
+        referenceDate:
+          type: "string"
+          format: "date"
+        lookbackDays:
+          type: "integer"
+          minimum: 1
+          maximum: 3660
+        version:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        id:
+          type: "string"
+          format: "uuid"
+          readOnly: true
+        status:
+          type: "string"
+          enum: ["DRAFT", "ACTIVE", "COMPLETED", "CANCELLED"]
+          readOnly: true
+        audienceCountAtActivation:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+          nullable: true
+        activatedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        createdAt:
+          type: "string"
+          format: "date-time"
+          readOnly: true
+        updatedAt:
+          type: "string"
+          format: "date-time"
+          readOnly: true
+    CampaignPage:
+      type: "object"
+      additionalProperties: false
+      required: ["content", "page", "size", "totalElements", "totalPages"]
+      properties:
+        content:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/CampaignResponse"
+        page:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        size:
+          type: "integer"
+          format: "int64"
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        totalPages:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+    CampaignStatusRequest:
+      type: "object"
+      additionalProperties: false
+      required: ["status", "version"]
+      properties:
+        status:
+          type: "string"
+          enum: ["DRAFT", "ACTIVE", "COMPLETED", "CANCELLED"]
+        version:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+    CampaignResultInput:
+      type: "object"
+      additionalProperties: false
+      required: ["exposed", "conversions", "newCustomers", "spend", "revenue"]
+      properties:
+        exposed:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+          maximum: 1000000000
+        conversions:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+          maximum: 1000000000
+        newCustomers:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+          maximum: 1000000000
+        spend:
+          description: Nonnegative decimal; numeric strings preserve browser input precision.
+          oneOf: [{"type":"number","minimum":0,"maximum":999999999999.99,"multipleOf":0.01},{"type":"string","pattern":"^[0-9]{1,12}(\\.[0-9]{1,2})?$"}]
+        revenue:
+          description: Nonnegative decimal; numeric strings preserve browser input precision.
+          oneOf: [{"type":"number","minimum":0,"maximum":999999999999.99,"multipleOf":0.01},{"type":"string","pattern":"^[0-9]{1,12}(\\.[0-9]{1,2})?$"}]
+    CampaignResultsRequest:
+      type: "object"
+      additionalProperties: false
+      required: ["version", "a", "b"]
+      properties:
+        version:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        a:
+          "$ref": "#/components/schemas/CampaignResultInput"
+        b:
+          "$ref": "#/components/schemas/CampaignResultInput"
+    CampaignResultArm:
+      type: "object"
+      additionalProperties: false
+      required: ["exposed", "conversions", "newCustomers", "spend", "revenue", "variant", "conversionRatePercent", "cac", "roas"]
+      properties:
+        exposed:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+          maximum: 1000000000
+        conversions:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+          maximum: 1000000000
+        newCustomers:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+          maximum: 1000000000
+        spend:
+          type: "number"
+          minimum: 0
+          maximum: 999999999999.99
+          multipleOf: 0.01
+        revenue:
+          type: "number"
+          minimum: 0
+          maximum: 999999999999.99
+          multipleOf: 0.01
+        variant:
+          type: "string"
+          enum: ["A", "B"]
+        conversionRatePercent:
+          type: "number"
+          nullable: true
+        cac:
+          type: "number"
+          nullable: true
+        roas:
+          type: "number"
+          nullable: true
+    CampaignResultsResponse:
+      type: "object"
+      additionalProperties: false
+      required: ["campaignId", "campaignVersion", "currency", "source", "variants", "conversionRateDifferencePercentagePoints"]
+      properties:
+        campaignId:
+          type: "string"
+          format: "uuid"
+        campaignVersion:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        currency:
+          type: "string"
+          enum: ["PLN", "EUR", "TRY"]
+        source:
+          type: "string"
+          enum: ["MANUAL_UNVERIFIED"]
+        variants:
+          type: "array"
+          items:
+            "$ref": "#/components/schemas/CampaignResultArm"
+          maxItems: 2
+        conversionRateDifferencePercentagePoints:
+          type: "number"
+          nullable: true
+    SessionUser:
+      type: "object"
+      additionalProperties: false
+      required: ["username", "roles"]
+      properties:
+        username:
+          type: "string"
+        roles:
+          type: "array"
+          items:
+            type: "string"
+            enum: ["ADMIN", "READER"]
+    CsrfToken:
+      type: "object"
+      additionalProperties: false
+      required: ["token", "headerName"]
+      properties:
+        token:
+          type: "string"
+        headerName:
+          type: "string"
     CampaignRecommendation:
       type: object
       required: [segment, audienceSize, campaignType, objective, suggestedAction, primaryKpi, rationale]
@@ -604,6 +1203,18 @@ components:
             type: string
           description: Field-to-message map for validation failures; excludes rejected values
   responses:
+    Unauthorized:
+      description: "Session missing, expired or invalid credentials"
+      content:
+        application/problem+json:
+          schema:
+            "$ref": "#/components/schemas/Problem"
+    Forbidden:
+      description: "Insufficient role or missing/invalid CSRF token"
+      content:
+        application/problem+json:
+          schema:
+            "$ref": "#/components/schemas/Problem"
     OrderOk:
       description: Order
       content:

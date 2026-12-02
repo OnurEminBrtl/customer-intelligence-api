@@ -31,6 +31,11 @@ class CustomerIntelligenceApplicationTests {
     @MockitoBean
     private SegmentationRepository segmentationRepository;
 
+    @MockitoBean
+    private com.novashop.customerintelligence.campaign.repository.CampaignRepository campaignRepository;
+    @MockitoBean
+    private com.novashop.customerintelligence.campaign.repository.CampaignResultRepository campaignResultRepository;
+
     @Autowired
     private TestRestTemplate restTemplate;
 
